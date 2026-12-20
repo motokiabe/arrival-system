@@ -127,10 +127,7 @@
     function prepareStart(mins) {
         stopTimer(); 
         guardActive = true;
-        // 10秒のディレイ
-        delayId = setTimeout(function() {
-            start(mins * 60);
-        }, 10000); 
+        start(mins * 60);
     }
 
     function start(sec) {
