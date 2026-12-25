@@ -94,8 +94,10 @@
     }
 
     function handleStatusChange(status) {
-        if (status === "reset" || status === "waiting" || status === "0") {
-            if (status !== "0") forcePlayChime('chime');
+        // "0" は信号なし（コマンド消費後の空き状態）なので何もしない。
+        // 待機に戻すのは明示的な reset / waiting のときだけ。
+        if (status === "reset" || status === "waiting") {
+            forcePlayChime('chime');
             stopTimer();
             return;
         }
