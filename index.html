@@ -58,6 +58,7 @@
     var timerId = null;
     var delayId = null;
     var guardActive = false;
+    var lastStatus = null;
 
     function setupAudio() {
         var ids = ['5min-voice', '3min-voice', 'mamonaku-voice', 'chime', 'chime2', 'office-bgm', 'keep-alive'];
@@ -83,7 +84,9 @@
                 return res.text();
             })
             .then(function(status) {
-                if (status !== "" && status !== "0" && status.length < 10) {
+                status = String(status).trim().toLowerCase();
+                if (status !== "" && status.length < 10 && status !== lastStatus) {
+                    lastStatus = status;
                     handleStatusChange(status);
                 }
             })
@@ -91,9 +94,14 @@
     }
 
     function handleStatusChange(status) {
-        if (status === "reset") {
-            forcePlayChime('chime'); 
+        if (status === "reset" || status === "waiting" || status === "0") {
+            if (status !== "0") forcePlayChime('chime');
             stopTimer();
+            return;
+        }
+
+        if (status === "start5" || status === "start3") {
+            prepareStart(status === "start5" ? 5 : 3);
             return;
         }
         
@@ -179,6 +187,20 @@
         }, 180000); 
     }
 
+    function playOfficeSequence() {
+        if(timerId) clearInterval(timerId);
+        if(delayId) clearTimeout(delayId);
+        timerId = null;
+        delayId = null;
+        guardActive = false;
+        document.querySelectorAll('.fullscreen-img').forEach(function(img) { img.style.display = 'none'; });
+        document.getElementById('label').style.display = 'none';
+        document.getElementById('main-timer').style.display = 'none';
+        document.getElementById('sub-message').style.display = 'none';
+        document.getElementById('office-container').style.display = 'block';
+        forcePlayChime('office-bgm');
+    }
+
     function stopTimer() {
         if(timerId) clearInterval(timerId);
         if(delayId) clearTimeout(delayId);
@@ -188,7 +210,11 @@
         var bgm = document.getElementById('office-bgm');
         bgm.pause();
         document.querySelectorAll('.fullscreen-img').forEach(function(img) { img.style.display = 'none'; });
-        document.getElementById('standby-image').style.display = 'block';
+        var standby = document.getElementById('standby-image');
+        if (standby.complete && standby.naturalWidth === 0) {
+            standby.src = standby.src.split('?')[0] + '?retry=' + Date.now();
+        }
+        standby.style.display = 'block';
         document.getElementById('label').style.display = 'none';
         document.getElementById('main-timer').style.display = 'none';
         document.getElementById('sub-message').style.display = 'none';
