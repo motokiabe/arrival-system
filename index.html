@@ -49,7 +49,7 @@
     <audio id="3min-voice" src="https://raw.githubusercontent.com/motokiabe/arrival-system/main/3min.mp3" preload="auto"></audio>
     <audio id="mamonaku-voice" src="https://raw.githubusercontent.com/motokiabe/arrival-system/main/mamonaku.mp3" preload="auto"></audio>
     <audio id="chime" src="https://raw.githubusercontent.com/motokiabe/arrival-system/main/chime.mp3" preload="auto"></audio>
-    <audio id="chime2" src="https://raw.githubusercontent.com/motokiabe/arrival-system/main/chime2.mp3" preload="auto"></audio>
+    <audio id="chime2" src="https://raw.githubusercontent.com/motokiabe/arrival-system/main/chime2.mp3" preload="auto" crossorigin="anonymous"></audio>
     <audio id="office-bgm" src="https://raw.githubusercontent.com/motokiabe/arrival-system/main/backnumber.mp3" preload="auto"></audio>
     <audio id="keep-alive" src="data:audio/wav;base64,UklGRjIAAABXQVZFZm10IBAAAAABAAEAIlYAAESsAAACABAAZGF0YRAAAAAAAAAAAAAAAPH/9P/0//T/" loop></audio>
 
@@ -59,8 +59,24 @@
     var delayId = null;
     var guardActive = false;
     var lastStatus = null;
+    var audioCtx = null;
 
     function setupAudio() {
+        // 右・左ボタンの音（chime2）だけ音量を2倍にする。
+        // audio要素のvolumeは1が上限なので、WebAudioのGainNodeで増幅する。
+        try {
+            var AC = window.AudioContext || window.webkitAudioContext;
+            if (AC && !audioCtx) {
+                audioCtx = new AC();
+                var src = audioCtx.createMediaElementSource(document.getElementById('chime2'));
+                var gain = audioCtx.createGain();
+                gain.gain.value = 2.0;
+                src.connect(gain);
+                gain.connect(audioCtx.destination);
+            }
+            if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+        } catch (e) { console.log('Gain setup failed', e); }
+
         var ids = ['5min-voice', '3min-voice', 'mamonaku-voice', 'chime', 'chime2', 'office-bgm', 'keep-alive'];
         ids.forEach(function(id) {
             var audio = document.getElementById(id);
@@ -226,6 +242,7 @@
     function forcePlayChime(audioId) {
         var audio = document.getElementById(audioId);
         if(!audio) return;
+        if (audioId === 'chime2' && audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
         audio.pause(); audio.currentTime = 0;
         audio.play().catch(function() { audio.load(); audio.play(); });
     }
