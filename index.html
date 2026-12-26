@@ -62,30 +62,29 @@
     var audioCtx = null;
 
     function setupAudio() {
-        // 右・左ボタンの音（chime2）だけ音量を2倍にする。
-        // audio要素のvolumeは1が上限なので、WebAudioのGainNodeで増幅する。
+        // 全ての音をWebAudio経由にして、タップした時点でまとめて解錠する。
+        // 以前は各audio要素をplay→pauseして解錠していたが、その非同期処理が
+        // 後から来た再生指示を止めてしまうことがあった（音声だけ鳴らない原因）。
+        // 右・左（chime2）だけGainNodeで2倍、他は等倍。
         try {
             var AC = window.AudioContext || window.webkitAudioContext;
             if (AC && !audioCtx) {
                 audioCtx = new AC();
-                var src = audioCtx.createMediaElementSource(document.getElementById('chime2'));
-                var gain = audioCtx.createGain();
-                gain.gain.value = 2.0;
-                src.connect(gain);
-                gain.connect(audioCtx.destination);
+                ['5min-voice', '3min-voice', 'mamonaku-voice', 'chime', 'chime2', 'office-bgm'].forEach(function(id) {
+                    var el = document.getElementById(id);
+                    el.crossOrigin = 'anonymous';
+                    var src = audioCtx.createMediaElementSource(el);
+                    var gain = audioCtx.createGain();
+                    gain.gain.value = (id === 'chime2') ? 2.0 : 1.0;
+                    src.connect(gain);
+                    gain.connect(audioCtx.destination);
+                });
             }
             if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
-        } catch (e) { console.log('Gain setup failed', e); }
+        } catch (e) { console.log('Audio setup failed', e); }
 
-        var ids = ['5min-voice', '3min-voice', 'mamonaku-voice', 'chime', 'chime2', 'office-bgm', 'keep-alive'];
-        ids.forEach(function(id) {
-            var audio = document.getElementById(id);
-            if (id === 'keep-alive') {
-                audio.play().catch(function(e){});
-            } else {
-                audio.play().then(function() { audio.pause(); audio.currentTime = 0; }).catch(function(e){});
-            }
-        });
+        var keepAlive = document.getElementById('keep-alive');
+        keepAlive.play().catch(function(e){});
         document.getElementById('start-overlay').style.display = 'none';
         check();
         setInterval(check, 1000);
@@ -242,7 +241,8 @@
     function forcePlayChime(audioId) {
         var audio = document.getElementById(audioId);
         if(!audio) return;
-        if (audioId === 'chime2' && audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+        if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+        audio.muted = false; audio.volume = 1;
         audio.pause(); audio.currentTime = 0;
         audio.play().catch(function() { audio.load(); audio.play(); });
     }
