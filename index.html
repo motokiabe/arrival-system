@@ -61,30 +61,35 @@
     var lastStatus = null;
     var audioCtx = null;
 
+    var playGeneration = {};
     function setupAudio() {
-        // 全ての音をWebAudio経由にして、タップした時点でまとめて解錠する。
-        // 以前は各audio要素をplay→pauseして解錠していたが、その非同期処理が
-        // 後から来た再生指示を止めてしまうことがあった（音声だけ鳴らない原因）。
-        // 右・左（chime2）だけGainNodeで2倍、他は等倍。
+        // 右・左（chime2）だけWebAudioのGainNodeで2倍にする（実績あり）。
+        // 他の音声は通常のaudio要素のまま。以前は全要素をplay→pauseして解錠していたが、
+        // そのpauseが遅れて効くと後から押した音声を止めてしまうため、
+        // 世代番号で「解錠のpause」と「本番の再生」を区別する。
         try {
             var AC = window.AudioContext || window.webkitAudioContext;
             if (AC && !audioCtx) {
                 audioCtx = new AC();
-                ['5min-voice', '3min-voice', 'mamonaku-voice', 'chime', 'chime2', 'office-bgm'].forEach(function(id) {
-                    var el = document.getElementById(id);
-                    el.crossOrigin = 'anonymous';
-                    var src = audioCtx.createMediaElementSource(el);
-                    var gain = audioCtx.createGain();
-                    gain.gain.value = (id === 'chime2') ? 2.0 : 1.0;
-                    src.connect(gain);
-                    gain.connect(audioCtx.destination);
-                });
+                var src = audioCtx.createMediaElementSource(document.getElementById('chime2'));
+                var gain = audioCtx.createGain();
+                gain.gain.value = 2.0;
+                src.connect(gain);
+                gain.connect(audioCtx.destination);
             }
             if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
-        } catch (e) { console.log('Audio setup failed', e); }
+        } catch (e) { console.log('Gain setup failed', e); }
 
-        var keepAlive = document.getElementById('keep-alive');
-        keepAlive.play().catch(function(e){});
+        ['5min-voice', '3min-voice', 'mamonaku-voice', 'chime', 'office-bgm'].forEach(function(id) {
+            var audio = document.getElementById(id);
+            var gen = (playGeneration[id] = (playGeneration[id] || 0) + 1);
+            audio.muted = true;
+            audio.play().then(function() {
+                if (playGeneration[id] === gen) { audio.pause(); audio.currentTime = 0; }
+                audio.muted = false;
+            }).catch(function(e) { audio.muted = false; });
+        });
+        document.getElementById('keep-alive').play().catch(function(e){});
         document.getElementById('start-overlay').style.display = 'none';
         check();
         setInterval(check, 1000);
@@ -242,6 +247,7 @@
         var audio = document.getElementById(audioId);
         if(!audio) return;
         if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+        playGeneration[audioId] = (playGeneration[audioId] || 0) + 1;
         audio.muted = false; audio.volume = 1;
         audio.pause(); audio.currentTime = 0;
         audio.play().catch(function() { audio.load(); audio.play(); });
