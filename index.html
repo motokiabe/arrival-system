@@ -63,24 +63,9 @@
 
     var playGeneration = {};
     function setupAudio() {
-        // 右・左（chime2）だけWebAudioのGainNodeで2倍にする（実績あり）。
-        // 他の音声は通常のaudio要素のまま。以前は全要素をplay→pauseして解錠していたが、
-        // そのpauseが遅れて効くと後から押した音声を止めてしまうため、
-        // 世代番号で「解錠のpause」と「本番の再生」を区別する。
-        try {
-            var AC = window.AudioContext || window.webkitAudioContext;
-            if (AC && !audioCtx) {
-                audioCtx = new AC();
-                var src = audioCtx.createMediaElementSource(document.getElementById('chime2'));
-                var gain = audioCtx.createGain();
-                gain.gain.value = 2.0;
-                src.connect(gain);
-                gain.connect(audioCtx.destination);
-            }
-            if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
-        } catch (e) { console.log('Gain setup failed', e); }
-
-        ['5min-voice', '3min-voice', 'mamonaku-voice', 'chime', 'office-bgm'].forEach(function(id) {
+        // 全ての音を通常のaudio要素で鳴らす（WebAudio経由はiPadで無音になるため使わない）。
+        // 解錠はミュートで一瞬再生し、世代番号で本番の再生と区別する。
+        ['5min-voice', '3min-voice', 'mamonaku-voice', 'chime', 'chime2', 'office-bgm'].forEach(function(id) {
             var audio = document.getElementById(id);
             var gen = (playGeneration[id] = (playGeneration[id] || 0) + 1);
             audio.muted = true;
@@ -246,7 +231,6 @@
     function forcePlayChime(audioId) {
         var audio = document.getElementById(audioId);
         if(!audio) return;
-        if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
         playGeneration[audioId] = (playGeneration[audioId] || 0) + 1;
         audio.muted = false; audio.volume = 1;
         audio.pause(); audio.currentTime = 0;
