@@ -47,7 +47,6 @@ async function geocode(q){
 async function route(){
   if(!dest||!pos) return;
   let url='https://router.project-osrm.org/route/v1/driving/'+pos.lon+','+pos.lat+';'+dest.lon+','+dest.lat+'?overview=false';
-  if(!$('express').checked) url+='&exclude=motorway';
   const r=await fetch(url); const j=await r.json();
   if(j.code!=='Ok'||!j.routes.length){$('sub').textContent='経路が計算できません';return;}
   const sec=j.routes[0].duration, km=j.routes[0].distance/1000;
