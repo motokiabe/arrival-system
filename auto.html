@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>自動発動テスト</title>
+<style>
+body{font-family:sans-serif;background:#111;color:#fff;margin:0;padding:20px;text-align:center}
+input{width:92%;font-size:20px;padding:16px;border-radius:14px;border:none;margin:10px 0}
+button{width:92%;font-size:24px;font-weight:bold;padding:22px;border:none;border-radius:18px;background:#007aff;color:#fff;margin:10px 0}
+label{font-size:19px}
+#eta{font-size:84px;font-weight:bold;margin:24px 0 4px}
+#sub{font-size:19px;color:#ccc;min-height:28px}
+#log{text-align:left;font-size:16px;color:#9f9;white-space:pre-wrap;margin-top:20px}
+.note{color:#ffb340;font-size:16px}
+</style></head><body>
+<h2>自動発動テストモード</h2>
+<div class="note">信号は送りません。残り時間の計算だけ確認します。</div>
+<input id="addr" placeholder="目的地の住所をペースト">
+<label><input type="checkbox" id="express" checked style="width:auto"> 高速道路を使う</label>
+<button id="start">開始</button>
+<div id="eta">--分</div><div id="sub"></div><div id="log"></div>
+<script>
+let dest=null, pos=null, fired={}, timer=null;
+const $=id=>document.getElementById(id);
+function log(m){$('log').textContent+=new Date().toLocaleTimeString()+' '+m+'\n';}
+async function geocode(q){
+  const r=await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&q='+encodeURIComponent(q));
+  const j=await r.json(); if(!j.length) throw new Error('住所が見つかりません');
+  return {lat:+j[0].lat, lon:+j[0].lon, name:j[0].display_name};
+}
+async function route(){
+  if(!dest||!pos) return;
+  let url='https://router.project-osrm.org/route/v1/driving/'+pos.lon+','+pos.lat+';'+dest.lon+','+dest.lat+'?overview=false';
+  if(!$('express').checked) url+='&exclude=motorway';
+  const r=await fetch(url); const j=await r.json();
+  if(j.code!=='Ok'||!j.routes.length){$('sub').textContent='経路が計算できません';return;}
+  const sec=j.routes[0].duration, km=j.routes[0].distance/1000;
+  $('eta').textContent=Math.ceil(sec/60)+'分';
+  $('sub').textContent='残り約'+km.toFixed(1)+'km / 到着予定 '+new Date(Date.now()+sec*1000).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+  [[300,'5分前'],[180,'3分前'],[30,'まもなく到着']].forEach(([t,name])=>{
+    if(sec<=t&&!fired[name]){fired[name]=1;log(name+' のタイミング（テスト：未送信）');}
+  });
+}
+$('start').onclick=async()=>{
+  try{
+    $('sub').textContent='住所を検索中…';
+    dest=await geocode($('addr').value.trim());
+    log('目的地: '+dest.name); fired={};
+    navigator.geolocation.watchPosition(p=>{
+      pos={lat:p.coords.latitude,lon:p.coords.longitude};
+    },e=>{$('sub').textContent='位置情報が取れません: '+e.message;},
+    {enableHighAccuracy:true,maximumAge:5000});
+    clearInterval(timer); timer=setInterval(route,30000);
+    setTimeout(route,1500);
+    $('sub').textContent='GPS取得中…';
+  }catch(e){$('sub').textContent=e.message;}
+};
+</script></body></html>
