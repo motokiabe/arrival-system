@@ -15,7 +15,7 @@ label{font-size:19px}
 <h2>自動発動テストモード</h2>
 <div class="note">信号は送りません。残り時間の計算だけ確認します。</div>
 <input id="addr" placeholder="住所・駅名・ホテル名をペースト">
-<label><input type="checkbox" id="express" checked style="width:auto"> 高速道路を使う</label>
+<label><input type="checkbox" id="express" style="width:auto"> 高速道路を使う</label>
 <button id="start">開始</button>
 <div id="eta">--分</div><div id="sub"></div><div id="log"></div>
 <script>
@@ -46,10 +46,13 @@ async function geocode(q){
 }
 async function route(){
   if(!dest||!pos) return;
-  let url='https://router.project-osrm.org/route/v1/driving/'+pos.lon+','+pos.lat+';'+dest.lon+','+dest.lat+'?overview=false';
-  const r=await fetch(url); const j=await r.json();
-  if(j.code!=='Ok'||!j.routes.length){$('sub').textContent='経路が計算できません';return;}
-  const sec=j.routes[0].duration, km=j.routes[0].distance/1000;
+  const r=await fetch('https://valhalla1.openstreetmap.de/route',{method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({locations:[{lat:pos.lat,lon:pos.lon},{lat:dest.lat,lon:dest.lon}],
+      costing:'auto',costing_options:{auto:{use_highways:$('express').checked?1:0,use_tolls:$('express').checked?1:0}},units:'km'})});
+  const j=await r.json();
+  if(!j.trip||!j.trip.summary){$('sub').textContent='経路が計算できません';return;}
+  const sec=j.trip.summary.time, km=j.trip.summary.length;
   $('eta').textContent=Math.ceil(sec/60)+'分';
   $('sub').textContent='残り約'+km.toFixed(1)+'km / 到着予定 '+new Date(Date.now()+sec*1000).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
   [[300,'5分前'],[180,'3分前'],[30,'まもなく到着']].forEach(([t,name])=>{
