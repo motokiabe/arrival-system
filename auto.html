@@ -23,9 +23,12 @@ let dest=null, pos=null, fired={}, timer=null;
 const $=id=>document.getElementById(id);
 function log(m){$('log').textContent+=new Date().toLocaleTimeString()+' '+m+'\n';}
 async function geocode(q){
-  const r=await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&q='+encodeURIComponent(q));
-  const j=await r.json(); if(!j.length) throw new Error('住所が見つかりません');
-  return {lat:+j[0].lat, lon:+j[0].lon, name:j[0].display_name};
+  const r=await fetch('https://msearch.gsi.go.jp/address-search/AddressSearch?q='+encodeURIComponent(q));
+  const j=await r.json();
+  if(j.length) return {lat:j[0].geometry.coordinates[1], lon:j[0].geometry.coordinates[0], name:j[0].properties.title};
+  const r2=await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&q='+encodeURIComponent(q));
+  const j2=await r2.json(); if(!j2.length) throw new Error('住所が見つかりません');
+  return {lat:+j2[0].lat, lon:+j2[0].lon, name:j2[0].display_name};
 }
 async function route(){
   if(!dest||!pos) return;
