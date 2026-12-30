@@ -14,7 +14,7 @@ label{font-size:19px}
 </style></head><body>
 <h2>自動発動テストモード</h2>
 <div class="note">信号は送りません。残り時間の計算だけ確認します。</div>
-<input id="addr" placeholder="目的地の住所をペースト">
+<input id="addr" placeholder="住所・駅名・ホテル名をペースト">
 <label><input type="checkbox" id="express" checked style="width:auto"> 高速道路を使う</label>
 <button id="start">開始</button>
 <div id="eta">--分</div><div id="sub"></div><div id="log"></div>
@@ -22,13 +22,27 @@ label{font-size:19px}
 let dest=null, pos=null, fired={}, timer=null;
 const $=id=>document.getElementById(id);
 function log(m){$('log').textContent+=new Date().toLocaleTimeString()+' '+m+'\n';}
-async function geocode(q){
+async function gsi(q){
   const r=await fetch('https://msearch.gsi.go.jp/address-search/AddressSearch?q='+encodeURIComponent(q));
   const j=await r.json();
-  if(j.length) return {lat:j[0].geometry.coordinates[1], lon:j[0].geometry.coordinates[0], name:j[0].properties.title};
-  const r2=await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&q='+encodeURIComponent(q));
-  const j2=await r2.json(); if(!j2.length) throw new Error('住所が見つかりません');
-  return {lat:+j2[0].lat, lon:+j2[0].lon, name:j2[0].display_name};
+  return j.length?{lat:j[0].geometry.coordinates[1],lon:j[0].geometry.coordinates[0],name:j[0].properties.title}:null;
+}
+async function osm(q){
+  const r=await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=jp&q='+encodeURIComponent(q));
+  const j=await r.json();
+  return j.length?{lat:+j[0].lat,lon:+j[0].lon,name:j[0].display_name}:null;
+}
+async function geocode(q){
+  const addressLike=/[0-9０-９]/.test(q)&&/(丁目|番地|号|-|ー)/.test(q);
+  if(addressLike){const a=await gsi(q); if(a) return a;}
+  let hit=await osm(q);
+  if(!hit){
+    const shorter=q.replace(/(メインタワー|本館|新館|別館|タワー|ビル|号館).*$/,'').trim();
+    if(shorter&&shorter!==q) hit=await osm(shorter);
+  }
+  if(hit) return hit;
+  const a=await gsi(q); if(a) return a;
+  throw new Error('場所が見つかりません');
 }
 async function route(){
   if(!dest||!pos) return;
