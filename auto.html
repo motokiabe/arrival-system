@@ -22,6 +22,7 @@ button:active{background:#666 !important;color:#fff !important}
 <button id="mic" style="position:absolute;right:58px;top:50%;transform:translateY(-50%);width:44px;height:44px;padding:0;margin:0;border-radius:50%;background:#333;color:#ccc;font-size:20px;line-height:1"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ccc" stroke-width="2"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
 <button id="clear" style="position:absolute;right:6px;top:50%;transform:translateY(-50%);width:44px;height:44px;padding:0;margin:0;border-radius:50%;background:#ddd;color:#333;font-size:26px;line-height:1">×</button>
 </div>
+<div id="cands" style="width:92%;margin:4px auto"></div>
 <label><input type="checkbox" id="express" style="width:auto"> 高速道路を使う</label>
 <div style="margin:8px auto;width:92%;display:flex;gap:8px"><button id="mode5" style="flex:1;padding:8px 0;margin:0">5分前</button><button id="mode3" style="flex:1;padding:8px 0;margin:0">3分前</button></div>
 
@@ -56,15 +57,37 @@ async function osm(q){
   addr=addr.replace(/-$/,'');
   return {lat:+j[0].lat,lon:+j[0].lon,name:addr||j[0].display_name};
 }
+async function osmList(q){
+  const r=await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=8&countrycodes=jp&addressdetails=1&viewbox=138.8,36.1,140.9,35.0&bounded=1&q='+encodeURIComponent(q));
+  const j=await r.json(); const out=[];
+  for(const it of j){const a=it.address||{};const pref=a.state||a.province||({'JP-13':'東京都','JP-14':'神奈川県','JP-12':'千葉県'}[a['ISO3166-2-lvl4']]||'');
+    if(!['東京都','神奈川県','千葉県'].includes(pref))continue;
+    const city=a.city||a.town||a.village||a.county||'';let town=a.neighbourhood||a.quarter||a.suburb||'';
+    town=town.replace(/([一二三四五六七八九十]+)丁目/,(m,n)=>kanjiNum(n)+'-');
+    let addr=(pref+city+town+(a.house_number||'')).replace(/-$/,'');
+    if(addr&&!out.some(o=>o.name===addr))out.push({lat:+it.lat,lon:+it.lon,name:addr,pref});}
+  out.sort((x,y)=>(x.pref==='東京都'?0:1)-(y.pref==='東京都'?0:1));
+  return out;
+}
+function showCands(list){
+  const c=document.getElementById('cands');c.innerHTML='';
+  const prefs=new Set(list.map(o=>o.pref));
+  if(list.length<2||prefs.size<2)return;
+  list.slice(0,4).forEach(o=>{const b=document.createElement('button');b.textContent=o.name;b.style.cssText='width:100%;padding:8px;margin:3px 0;font-size:14px';
+    b.onclick=()=>{dest=o;fired={};samples=[];smooth=null;if(!(mode&&mode.includes('手動')))mode=null;lastT=0;log('目的地: '+o.name);c.innerHTML='';route();};
+    c.appendChild(b);});
+}
 async function geocode(q){
   const addressLike=/[0-9０-９]/.test(q)&&/(丁目|番地|号|-|ー)/.test(q);
   if(addressLike){const a=await gsi(q); if(a) return a;}
-  let hit=await osm(q);
+  let hit=null;
+  if(!/(東京都|神奈川県|千葉県|東京|神奈川|千葉|横浜|川崎)/.test(q)) hit=await osm('東京都 '+q);
+  if(!hit) hit=await osm(q);
   if(!hit){
     const shorter=q.replace(/(メインタワー|本館|新館|別館|タワー|ビル|号館).*$/,'').trim();
     if(shorter&&shorter!==q) hit=await osm(shorter);
   }
-  if(!hit) hit=await osm('東京都 '+q);
+  const list=await osmList(q); showCands(list); if(list.length) return list[0];
   if(hit) return hit;
   const a=await gsi(q); if(a) return a;
   const b=await gsi('東京都'+q); if(b) return b;
