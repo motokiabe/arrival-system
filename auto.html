@@ -19,22 +19,37 @@ label{font-size:19px}
 <button id="clear" style="position:absolute;right:6px;top:50%;transform:translateY(-50%);width:44px;height:44px;padding:0;margin:0;border-radius:50%;background:#ddd;color:#333;font-size:26px;line-height:1">×</button>
 </div>
 <label><input type="checkbox" id="express" style="width:auto"> 高速道路を使う</label>
-<div id="destName" style="font-size:26px;font-weight:bold;color:#ffd60a;background:#333;border-radius:14px;padding:16px;margin:14px 0;min-height:34px">目的地を貼り付けてください</div>
+<div id="destName" style="font-size:20px;font-weight:bold;color:#ffd60a;background:#333;border-radius:14px;padding:16px;margin:14px 0;min-height:34px">目的地を貼り付けてください</div>
 <button id="stop" style="background:#ff3b30">停止（手動に切り替え）</button>
 <div id="eta">--分</div><div id="sub"></div><div id="log"></div>
 <script>
 let dest=null, pos=null, fired={}, timer=null, samples=[], smooth=null, mode=null, lastT=0, watchId=null;
 const $=id=>document.getElementById(id);
 function log(m){$('log').textContent+=new Date().toLocaleTimeString()+' '+m+'\n';}
+function kanjiNum(s){const d={'一':1,'二':2,'三':3,'四':4,'五':5,'六':6,'七':7,'八':8,'九':9};
+  if(s==='十')return 10; if(s.includes('十')){const[a,b]=s.split('十');return (a?d[a]:1)*10+(b?d[b]:0);} return d[s]||s;}
 async function gsi(q){
   const r=await fetch('https://msearch.gsi.go.jp/address-search/AddressSearch?q='+encodeURIComponent(q));
   const j=await r.json();
-  return j.length?{lat:j[0].geometry.coordinates[1],lon:j[0].geometry.coordinates[0],name:j[0].properties.title}:null;
+  if(!j.length) return null;
+  let t=j[0].properties.title.replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0));
+  t=t.replace(/([一二三四五六七八九十]+)丁目/, (m,n)=>kanjiNum(n)+'-')
+     .replace(/([0-9]+)番([0-9]+)号/,'$1-$2').replace(/([0-9]+)番地?/,'$1');
+  return {lat:j[0].geometry.coordinates[1],lon:j[0].geometry.coordinates[0],name:t};
 }
 async function osm(q){
-  const r=await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=jp&q='+encodeURIComponent(q));
+  const r=await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=jp&addressdetails=1&q='+encodeURIComponent(q));
   const j=await r.json();
-  return j.length?{lat:+j[0].lat,lon:+j[0].lon,name:j[0].display_name}:null;
+  if(!j.length) return null;
+  const a=j[0].address||{};
+  const pref=a.state||a.province||'東京都';
+  const city=a.city||a.town||a.village||a.county||'';
+  let town=a.neighbourhood||a.quarter||a.suburb||'';
+  town=town.replace(/([一二三四五六七八九十]+)丁目/, (m,n)=>kanjiNum(n)+'-');
+  let addr=pref+city+town;
+  if(a.house_number) addr+=a.house_number;
+  addr=addr.replace(/-$/,'');
+  return {lat:+j[0].lat,lon:+j[0].lon,name:addr||j[0].display_name};
 }
 async function geocode(q){
   const addressLike=/[0-9０-９]/.test(q)&&/(丁目|番地|号|-|ー)/.test(q);
