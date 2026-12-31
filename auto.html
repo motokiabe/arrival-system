@@ -33,17 +33,17 @@ async function gsi(q){
   const r=await fetch('https://msearch.gsi.go.jp/address-search/AddressSearch?q='+encodeURIComponent(q));
   const j=await r.json();
   if(!j.length) return null;
-  let t=j[0].properties.title.replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0));
+  let t=j[0].properties.title; if(!t.startsWith('東京都')) return null; t=t.replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0));
   t=t.replace(/([一二三四五六七八九十]+)丁目/, (m,n)=>kanjiNum(n)+'-')
      .replace(/([0-9]+)番([0-9]+)号/,'$1-$2').replace(/([0-9]+)番地?/,'$1');
   return {lat:j[0].geometry.coordinates[1],lon:j[0].geometry.coordinates[0],name:t};
 }
 async function osm(q){
-  const r=await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=jp&addressdetails=1&q='+encodeURIComponent(q));
+  const r=await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=jp&addressdetails=1&viewbox=138.9,35.9,140.0,35.5&bounded=1&q='+encodeURIComponent(q));
   const j=await r.json();
   if(!j.length) return null;
   const a=j[0].address||{};
-  const pref=a.state||a.province||'東京都';
+  const pref=a.state||a.province||''; if(pref!=='東京都') return null;
   const city=a.city||a.town||a.village||a.county||'';
   let town=a.neighbourhood||a.quarter||a.suburb||'';
   town=town.replace(/([一二三四五六七八九十]+)丁目/, (m,n)=>kanjiNum(n)+'-');
@@ -60,9 +60,11 @@ async function geocode(q){
     const shorter=q.replace(/(メインタワー|本館|新館|別館|タワー|ビル|号館).*$/,'').trim();
     if(shorter&&shorter!==q) hit=await osm(shorter);
   }
+  if(!hit) hit=await osm('東京都 '+q);
   if(hit) return hit;
   const a=await gsi(q); if(a) return a;
-  throw new Error('場所が見つかりません');
+  const b=await gsi('東京都'+q); if(b) return b;
+  throw new Error('東京都内で場所が見つかりません');
 }
 async function route(){
   if(!dest||!pos) return;
