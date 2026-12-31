@@ -154,7 +154,7 @@ document.getElementById('stop').onclick=()=>{
 };
 </script>
 <script>
-function setMode(m){mode=m==='5'?'5分前のみ（手動選択）':'3分前のみ（手動選択）';log('発動条件: '+mode);document.getElementById('mode5').style.background=m==='5'?'#555':'';document.getElementById('mode3').style.background=m==='3'?'#555':'';}
+function setMode(m){const th=m==='5'?360:240;const nm=m==='5'?'5分前':'3分前';if(smooth!==null&&smooth<=th){fired[nm]=1;}mode=m==='5'?'5分前のみ（手動選択）':'3分前のみ（手動選択）';log('発動条件: '+mode);document.getElementById('mode5').style.background=m==='5'?'#555':'';document.getElementById('mode3').style.background=m==='3'?'#555':'';}
 document.getElementById('mode5').onclick=()=>setMode('5');
 document.getElementById('mode3').onclick=()=>setMode('3');
 </script>
