@@ -7,9 +7,9 @@ body{font-family:sans-serif;background:#111;color:#fff;margin:0;padding:16px;tex
 input{width:92%;font-size:17px;padding:12px;border-radius:14px;border:none;margin:10px 0}
 button{width:92%;font-size:17px;padding:14px;border:1px solid #555;border-radius:12px;background:transparent;color:#ccc;margin:8px 0}
 label{font-size:16px;color:#aaa}
-#eta{font-size:56px;font-weight:bold;margin:18px 0 2px}
+#eta{font-size:40px;font-weight:bold;margin:8px 0 0}
 #sub{font-size:15px;color:#999;min-height:22px}
-#log{text-align:left;font-size:14px;color:#888;white-space:pre-wrap;margin-top:20px}
+#log{text-align:left;font-size:13px;color:#888;white-space:pre-wrap;margin:8px auto;width:92%;max-height:36px;overflow-y:auto}
 .note{color:#888;font-size:14px}
 @keyframes blink{50%{opacity:.2}} .fired{color:#ffd54f;font-weight:bold;animation:blink 2.5s 24}
 #mic.live{background:#c0392b !important;animation:blink 1.2s infinite}
@@ -23,7 +23,7 @@ label{font-size:16px;color:#aaa}
 </div>
 <label><input type="checkbox" id="express" style="width:auto"> 高速道路を使う</label>
 <div style="margin:8px auto;width:92%;display:flex;gap:8px"><button id="mode5" style="flex:1;padding:8px 0;margin:0">5分前</button><button id="mode3" style="flex:1;padding:8px 0;margin:0">3分前</button></div>
-<div id="destName" style="font-size:17px;color:#eee;background:#222;border-radius:12px;padding:12px;margin:10px 0;min-height:26px">目的地を貼り付けてください</div>
+<div id="destName" style="font-size:17px;color:#eee;background:#222;border-radius:12px;padding:8px;margin:6px 0;min-height:22px">目的地を貼り付けてください</div>
 <button id="stop" style="color:#ff6b60;border-color:#ff6b60">停止（手動に切り替え）</button>
 <div id="eta">--分</div><div id="sub"></div><div id="log"></div>
 <script>
