@@ -46,7 +46,7 @@ async function osm(q){
   const j=await r.json();
   if(!j.length) return null;
   const a=j[0].address||{};
-  const pref=a.state||a.province||''; if(!['東京都','神奈川県','千葉県'].includes(pref)) return null;
+  const pref=a.state||a.province||({'JP-13':'東京都','JP-14':'神奈川県','JP-12':'千葉県'}[a['ISO3166-2-lvl4']]||''); if(!['東京都','神奈川県','千葉県'].includes(pref)) return null;
   const city=a.city||a.town||a.village||a.county||'';
   let town=a.neighbourhood||a.quarter||a.suburb||'';
   town=town.replace(/([一二三四五六七八九十]+)丁目/, (m,n)=>kanjiNum(n)+'-');
