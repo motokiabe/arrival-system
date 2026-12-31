@@ -94,7 +94,7 @@ async function route(){
   $('sub').textContent='残り約'+km.toFixed(1)+'km / 到着予定 '+new Date(Date.now()+sec*1000).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})+' / '+mode;
   const triggers=mode.startsWith('3')?[[240,'3分前'],[30,'まもなく到着']]:[[360,'5分前'],[30,'まもなく到着']];
   triggers.forEach(([t,name])=>{
-    if(sec<=t&&!fired[name]){fired[name]=1;localStorage.setItem('fired',JSON.stringify(fired));const v=name==='5分前'?5:name==='3分前'?3:null; if(v)fetch('https://script.google.com/macros/s/AKfycbxY8F4cnzo7leOVGaA1l1yWDVZ3Dy4GZRaSfpJde5GLXPL7c-XUEIfuApLZD4CoMD4l/exec?status='+v).catch(()=>{}); log(name+' 発動'+(v?'（送信済み）':'（未送信）'));}
+    if(sec<=t&&!fired[name]){fired[name]=1;localStorage.setItem('fired',JSON.stringify(fired));const v=name==='5分前'?5:name==='3分前'?3:null; if(v)fetch('https://script.google.com/macros/s/AKfycbxY8F4cnzo7leOVGaA1l1yWDVZ3Dy4GZRaSfpJde5GLXPL7c-XUEIfuApLZD4CoMD4l/exec?status='+v,{mode:'no-cors'}).catch(()=>{}); log(name+' 発動'+(v?'（送信済み）':'（未送信）'));}
   });
 }
 let lastAddr='';
