@@ -16,7 +16,7 @@ label{font-size:19px}
 <div class="note">信号は送りません。残り時間の計算だけ確認します。</div>
 <input id="addr" placeholder="住所・駅名・ホテル名をペースト">
 <label><input type="checkbox" id="express" style="width:auto"> 高速道路を使う</label>
-<button id="start">開始</button>
+<div id="destName" style="font-size:26px;font-weight:bold;color:#ffd60a;background:#333;border-radius:14px;padding:16px;margin:14px 0;min-height:34px">目的地を貼り付けてください</div>
 <div id="eta">--分</div><div id="sub"></div><div id="log"></div>
 <script>
 let dest=null, pos=null, fired={}, timer=null, samples=[], smooth=null, mode=null, lastT=0;
@@ -78,7 +78,7 @@ async function start(){
   try{
     $('sub').textContent='住所を検索中…';
     dest=await geocode($('addr').value.trim());
-    log('目的地: '+dest.name); fired={}; samples=[]; smooth=null; mode=null; lastT=0;
+    log('目的地: '+dest.name); $('destName').textContent='目的地: '+dest.name; fired={}; samples=[]; smooth=null; mode=null; lastT=0;
     navigator.geolocation.watchPosition(p=>{
       if(p.coords.accuracy>100) return;
       pos={lat:p.coords.latitude,lon:p.coords.longitude};
@@ -89,7 +89,6 @@ async function start(){
     $('sub').textContent='GPS取得中…';
   }catch(e){$('sub').textContent=e.message;}
 }
-$('start').onclick=start;
 let debounce=null;
 $('addr').addEventListener('input',()=>{
   clearTimeout(debounce);
