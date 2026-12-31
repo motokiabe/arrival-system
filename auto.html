@@ -105,7 +105,7 @@ async function start(){
   try{
     $('sub').textContent='住所を検索中…';
     dest=await geocode($('addr').value.trim()); localStorage.setItem('addr',$('addr').value.trim()); localStorage.setItem('dest',JSON.stringify(dest));
-    log('目的地: '+dest.name); $('destName').innerHTML='<span style="color:#999">目的地: </span>'+dest.name; fired={}; samples=[]; smooth=null; mode=null; lastT=0;
+    log('目的地: '+dest.name); $('destName').innerHTML='<span style="color:#999">目的地: </span>'+dest.name; fired={}; samples=[]; smooth=null; if(!(mode&&mode.includes('手動')))mode=null; lastT=0;
     watchId=navigator.geolocation.watchPosition(p=>{
       if(p.coords.accuracy>100) return;
       pos={lat:p.coords.latitude,lon:p.coords.longitude};
