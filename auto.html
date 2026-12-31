@@ -3,25 +3,25 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>自動発動テスト</title>
 <style>
-body{font-family:sans-serif;background:#111;color:#fff;margin:0;padding:20px;text-align:center}
-input{width:92%;font-size:20px;padding:16px;border-radius:14px;border:none;margin:10px 0}
-button{width:92%;font-size:24px;font-weight:bold;padding:22px;border:none;border-radius:18px;background:#007aff;color:#fff;margin:10px 0}
-label{font-size:19px}
-#eta{font-size:84px;font-weight:bold;margin:24px 0 4px}
-#sub{font-size:19px;color:#ccc;min-height:28px}
-#log{text-align:left;font-size:16px;color:#9f9;white-space:pre-wrap;margin-top:20px}
-.note{color:#ffb340;font-size:16px}
+body{font-family:sans-serif;background:#111;color:#fff;margin:0;padding:16px;text-align:center}
+input{width:92%;font-size:17px;padding:12px;border-radius:14px;border:none;margin:10px 0}
+button{width:92%;font-size:17px;padding:14px;border:1px solid #555;border-radius:12px;background:transparent;color:#ccc;margin:8px 0}
+label{font-size:16px;color:#aaa}
+#eta{font-size:56px;font-weight:bold;margin:18px 0 2px}
+#sub{font-size:15px;color:#999;min-height:22px}
+#log{text-align:left;font-size:14px;color:#888;white-space:pre-wrap;margin-top:20px}
+.note{color:#888;font-size:14px}
 </style></head><body>
 <h2>自動発動テストモード</h2>
 <div class="note">信号は送りません。残り時間の計算だけ確認します。</div>
 <div style="position:relative;width:92%;margin:10px auto">
 <input id="addr" placeholder="住所・駅名・ホテル名をペースト" style="width:100%;box-sizing:border-box;padding-right:108px;margin:0">
-<button id="mic" style="position:absolute;right:58px;top:50%;transform:translateY(-50%);width:44px;height:44px;padding:0;margin:0;border-radius:50%;background:#007aff;color:#fff;font-size:22px;line-height:1">🎤</button>
+<button id="mic" style="position:absolute;right:58px;top:50%;transform:translateY(-50%);width:44px;height:44px;padding:0;margin:0;border-radius:50%;background:#333;color:#ccc;font-size:20px;line-height:1">🎤</button>
 <button id="clear" style="position:absolute;right:6px;top:50%;transform:translateY(-50%);width:44px;height:44px;padding:0;margin:0;border-radius:50%;background:#ddd;color:#333;font-size:26px;line-height:1">×</button>
 </div>
 <label><input type="checkbox" id="express" style="width:auto"> 高速道路を使う</label>
-<div id="destName" style="font-size:20px;font-weight:bold;color:#ffd60a;background:#333;border-radius:14px;padding:16px;margin:14px 0;min-height:34px">目的地を貼り付けてください</div>
-<button id="stop" style="background:#ff3b30">停止（手動に切り替え）</button>
+<div id="destName" style="font-size:17px;color:#eee;background:#222;border-radius:12px;padding:12px;margin:10px 0;min-height:26px">目的地を貼り付けてください</div>
+<button id="stop" style="color:#ff6b60;border-color:#ff6b60">停止（手動に切り替え）</button>
 <div id="eta">--分</div><div id="sub"></div><div id="log"></div>
 <script>
 let dest=null, pos=null, fired={}, timer=null, samples=[], smooth=null, mode=null, lastT=0, watchId=null;
