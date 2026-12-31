@@ -15,7 +15,8 @@ label{font-size:19px}
 <h2>自動発動テストモード</h2>
 <div class="note">信号は送りません。残り時間の計算だけ確認します。</div>
 <div style="position:relative;width:92%;margin:10px auto">
-<input id="addr" placeholder="住所・駅名・ホテル名をペースト" style="width:100%;box-sizing:border-box;padding-right:56px;margin:0">
+<input id="addr" placeholder="住所・駅名・ホテル名をペースト" style="width:100%;box-sizing:border-box;padding-right:108px;margin:0">
+<button id="mic" style="position:absolute;right:58px;top:50%;transform:translateY(-50%);width:44px;height:44px;padding:0;margin:0;border-radius:50%;background:#007aff;color:#fff;font-size:22px;line-height:1">🎤</button>
 <button id="clear" style="position:absolute;right:6px;top:50%;transform:translateY(-50%);width:44px;height:44px;padding:0;margin:0;border-radius:50%;background:#ddd;color:#333;font-size:26px;line-height:1">×</button>
 </div>
 <label><input type="checkbox" id="express" style="width:auto"> 高速道路を使う</label>
@@ -94,6 +95,7 @@ async function route(){
 }
 let lastAddr='';
 async function start(){
+  try{await navigator.wakeLock.request('screen');}catch(e){}
   try{
     $('sub').textContent='住所を検索中…';
     dest=await geocode($('addr').value.trim());
@@ -119,6 +121,19 @@ $('addr').addEventListener('input',()=>{
 </script></body></html>
 
 <script>
+document.getElementById('mic').onclick=()=>{
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){document.getElementById('sub').textContent='このブラウザは音声入力に対応していません。キーボードのマイクを使ってください';return;}
+  const rec=new SR(); rec.lang='ja-JP'; rec.interimResults=false;
+  document.getElementById('sub').textContent='聞き取り中…住所やホテル名を話してください';
+  rec.onresult=e=>{
+    const t=e.results[0][0].transcript;
+    const a=document.getElementById('addr'); a.value=t;
+    a.dispatchEvent(new Event('input'));
+  };
+  rec.onerror=()=>{document.getElementById('sub').textContent='音声入力ができませんでした。キーボードのマイクを使ってください';};
+  rec.start();
+};
 document.getElementById('clear').onclick=()=>{const a=document.getElementById('addr');a.value='';a.focus();};
 document.getElementById('stop').onclick=()=>{
   clearInterval(timer); timer=null;
