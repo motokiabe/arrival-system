@@ -27,7 +27,7 @@ label{font-size:16px;color:#aaa}
 <script>
 let dest=null, pos=null, fired={}, timer=null, samples=[], smooth=null, mode=null, lastT=0, watchId=null;
 const $=id=>document.getElementById(id);
-function log(m){$('log').textContent+=new Date().toLocaleTimeString()+' '+m+'\n';}
+function log(m){const d=document.createElement('div');if(m.includes('発動（'))d.className='fired';d.textContent=new Date().toLocaleTimeString()+' '+m;$('log').appendChild(d);}
 function kanjiNum(s){const d={'一':1,'二':2,'三':3,'四':4,'五':5,'六':6,'七':7,'八':8,'九':9};
   if(s==='十')return 10; if(s.includes('十')){const[a,b]=s.split('十');return (a?d[a]:1)*10+(b?d[b]:0);} return d[s]||s;}
 async function gsi(q){
