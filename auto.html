@@ -148,6 +148,6 @@ document.getElementById('stop').onclick=()=>{
   document.getElementById('eta').textContent='--分';
   document.getElementById('sub').textContent='停止中（手動運用）';
   document.getElementById('destName').textContent='目的地を貼り付けてください';
-  localStorage.removeItem('addr');localStorage.removeItem('dest');localStorage.removeItem('fired');log('停止しました');
+  document.querySelectorAll('.fired').forEach(e=>e.classList.remove('fired'));localStorage.removeItem('addr');localStorage.removeItem('dest');localStorage.removeItem('fired');log('停止しました');
 };
 </script>
