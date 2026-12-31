@@ -125,11 +125,12 @@ $('addr').addEventListener('input',()=>{
 document.getElementById('mic').onclick=()=>{
   const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
   if(!SR){document.getElementById('sub').textContent='このブラウザは音声入力に対応していません。キーボードのマイクを使ってください';return;}
-  const rec=new SR(); rec.lang='ja-JP'; rec.interimResults=false;
+  const rec=new SR(); rec.lang='ja-JP'; rec.interimResults=false; rec.continuous=false;
   document.getElementById('sub').textContent='聞き取り中…住所やホテル名を話してください';
   rec.onresult=e=>{
     const t=e.results[0][0].transcript;
     const a=document.getElementById('addr'); a.value=t;
+    rec.stop();
     a.dispatchEvent(new Event('input'));
   };
   rec.onerror=()=>{document.getElementById('sub').textContent='音声入力ができませんでした。キーボードのマイクを使ってください';};
