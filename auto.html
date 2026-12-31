@@ -127,8 +127,8 @@ $('addr').addEventListener('input',()=>{
 });
 (function(){const a=localStorage.getItem('addr'); if(a){$('addr').value=a; lastAddr=a; try{fired=JSON.parse(localStorage.getItem('fired')||'{}');}catch(e){} start();}})();
 </script><div style="width:92%;margin:14px auto;display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px">
-<button data-send="left" style="padding:12px 0;margin:0">左</button><button data-send="right" style="padding:12px 0;margin:0">右</button><button data-send="reset" style="padding:12px 0;margin:0">リセット</button>
-<button data-send="3" style="padding:12px 0;margin:0">3分前</button><button data-send="5" style="padding:12px 0;margin:0">5分前</button><button data-send="arrival" style="padding:12px 0;margin:0">まもなく</button></div>
+<button data-send="5" style="padding:12px 0;margin:0">5分前</button><button data-send="3" style="padding:12px 0;margin:0">3分前</button><button data-send="arrival" style="padding:12px 0;margin:0">まもなく</button>
+<button data-send="left" style="padding:12px 0;margin:0">左</button><button data-send="reset" style="padding:12px 0;margin:0">リセット</button><button data-send="right" style="padding:12px 0;margin:0">右</button></div>
 <script>document.querySelectorAll('[data-send]').forEach(b=>b.onclick=()=>{fetch('https://script.google.com/macros/s/AKfycbxY8F4cnzo7leOVGaA1l1yWDVZ3Dy4GZRaSfpJde5GLXPL7c-XUEIfuApLZD4CoMD4l/exec?status='+b.dataset.send,{mode:'no-cors'}).catch(()=>{});log(b.textContent+' 手動送信');});</script></body></html>
 
 <script>
