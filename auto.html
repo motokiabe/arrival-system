@@ -19,7 +19,7 @@ label{font-size:19px}
 <button id="start">開始</button>
 <div id="eta">--分</div><div id="sub"></div><div id="log"></div>
 <script>
-let dest=null, pos=null, fired={}, timer=null;
+let dest=null, pos=null, fired={}, timer=null, samples=[], smooth=null, mode=null, lastT=0;
 const $=id=>document.getElementById(id);
 function log(m){$('log').textContent+=new Date().toLocaleTimeString()+' '+m+'\n';}
 async function gsi(q){
@@ -52,10 +52,24 @@ async function route(){
       costing:'auto',costing_options:{auto:{use_highways:$('express').checked?1:0,use_tolls:$('express').checked?1:0}},units:'km'})});
   const j=await r.json();
   if(!j.trip||!j.trip.summary){$('sub').textContent='経路が計算できません';return;}
-  const sec=j.trip.summary.time, km=j.trip.summary.length;
+  const raw=j.trip.summary.time, km=j.trip.summary.length;
+  samples.push(raw); if(samples.length>5) samples.shift();
+  const sorted=[...samples].sort((a,b)=>a-b);
+  const med=sorted[Math.floor(sorted.length/2)];
+  const now=Date.now(), dt=lastT?(now-lastT)/1000:0; lastT=now;
+  if(smooth===null){ smooth=med; }
+  else{
+    // expected decrease by elapsed time; allow slow increase, normal decrease
+    const expected=smooth-dt;
+    if(med>expected) smooth=expected+Math.min(med-expected, dt*0.5+10);
+    else smooth=expected+Math.max(med-expected, -(dt*2+60));
+  }
+  const sec=Math.max(0,smooth);
+  if(mode===null){ mode=sec<=600?'3分前のみ（移動10分以内）':'5分前のみ（移動11分以上）'; log('発動条件: '+mode); }
   $('eta').textContent=Math.ceil(sec/60)+'分';
-  $('sub').textContent='残り約'+km.toFixed(1)+'km / 到着予定 '+new Date(Date.now()+sec*1000).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
-  [[300,'5分前'],[180,'3分前'],[30,'まもなく到着']].forEach(([t,name])=>{
+  $('sub').textContent='残り約'+km.toFixed(1)+'km / 到着予定 '+new Date(Date.now()+sec*1000).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})+' / '+mode;
+  const triggers=mode.startsWith('3')?[[180,'3分前'],[30,'まもなく到着']]:[[300,'5分前'],[30,'まもなく到着']];
+  triggers.forEach(([t,name])=>{
     if(sec<=t&&!fired[name]){fired[name]=1;log(name+' のタイミング（テスト：未送信）');}
   });
 }
@@ -63,12 +77,13 @@ $('start').onclick=async()=>{
   try{
     $('sub').textContent='住所を検索中…';
     dest=await geocode($('addr').value.trim());
-    log('目的地: '+dest.name); fired={};
+    log('目的地: '+dest.name); fired={}; samples=[]; smooth=null; mode=null; lastT=0;
     navigator.geolocation.watchPosition(p=>{
+      if(p.coords.accuracy>100) return;
       pos={lat:p.coords.latitude,lon:p.coords.longitude};
     },e=>{$('sub').textContent='位置情報が取れません: '+e.message;},
     {enableHighAccuracy:true,maximumAge:5000});
-    clearInterval(timer); timer=setInterval(route,30000);
+    clearInterval(timer); timer=setInterval(route,15000);
     setTimeout(route,1500);
     $('sub').textContent='GPS取得中…';
   }catch(e){$('sub').textContent=e.message;}
