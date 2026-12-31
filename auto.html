@@ -22,6 +22,7 @@ label{font-size:16px;color:#aaa}
 <button id="clear" style="position:absolute;right:6px;top:50%;transform:translateY(-50%);width:44px;height:44px;padding:0;margin:0;border-radius:50%;background:#ddd;color:#333;font-size:26px;line-height:1">×</button>
 </div>
 <label><input type="checkbox" id="express" style="width:auto"> 高速道路を使う</label>
+<div style="margin:8px 0"><button id="mode5" style="padding:8px 18px;margin-right:8px">5分前</button><button id="mode3" style="padding:8px 18px">3分前</button></div>
 <div id="destName" style="font-size:17px;color:#eee;background:#222;border-radius:12px;padding:12px;margin:10px 0;min-height:26px">目的地を貼り付けてください</div>
 <button id="stop" style="color:#ff6b60;border-color:#ff6b60">停止（手動に切り替え）</button>
 <div id="eta">--分</div><div id="sub"></div><div id="log"></div>
@@ -145,10 +146,15 @@ document.getElementById('clear').onclick=()=>{const a=document.getElementById('a
 document.getElementById('stop').onclick=()=>{
   clearInterval(timer); timer=null;
   if(watchId!==null) navigator.geolocation.clearWatch(watchId);
-  dest=null; smooth=null; mode=null; samples=[];
+  dest=null; smooth=null; mode=null; samples=[]; document.getElementById('mode5').style.background='';document.getElementById('mode3').style.background='';
   document.getElementById('eta').textContent='--分';
   document.getElementById('sub').textContent='停止中（手動運用）';
   document.getElementById('destName').textContent='目的地を貼り付けてください';
   document.getElementById('addr').value='';lastAddr='';document.querySelectorAll('.fired').forEach(e=>e.classList.remove('fired'));localStorage.removeItem('addr');localStorage.removeItem('dest');localStorage.removeItem('fired');log('停止しました');
 };
+</script>
+<script>
+function setMode(m){mode=m==='5'?'5分前のみ（手動選択）':'3分前のみ（手動選択）';log('発動条件: '+mode);document.getElementById('mode5').style.background=m==='5'?'#555':'';document.getElementById('mode3').style.background=m==='3'?'#555':'';}
+document.getElementById('mode5').onclick=()=>setMode('5');
+document.getElementById('mode3').onclick=()=>setMode('3');
 </script>
