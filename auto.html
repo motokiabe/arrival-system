@@ -29,7 +29,7 @@ button:active{background:#666 !important;color:#fff !important}
 <button id="stop" style="color:#ff6b60;border-color:#ff6b60">停止（手動に切り替え）</button>
 <div id="eta">--分</div><div id="sub"></div><div id="log"></div>
 <script>
-let dest=null, pos=null, fired={}, timer=null, samples=[], smooth=null, mode=null, lastT=0, watchId=null;
+let dest=null, pos=null, fired={}, timer=null, samples=[], smooth=null, mode=null, lastT=0, watchId=null, armed=false;
 const $=id=>document.getElementById(id);
 function log(m){const d=document.createElement('div');if(m.includes('発動（'))d.className='fired';d.textContent=new Date().toLocaleTimeString()+' '+m;$('log').prepend(d);}
 function kanjiNum(s){const d={'一':1,'二':2,'三':3,'四':4,'五':5,'六':6,'七':7,'八':8,'九':9};
@@ -119,6 +119,7 @@ async function route(){
   $('eta').textContent=Math.ceil(sec/60)+'分';
   $('sub').textContent='残り約'+km.toFixed(1)+'km / 到着予定 '+new Date(Date.now()+sec*1000).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
   const triggers=mode.startsWith('3')?[[240,'3分前'],[30,'まもなく到着']]:[[360,'5分前'],[30,'まもなく到着']];
+  if(!armed){armed=true;triggers.forEach(([t,name])=>{if(sec<=t)fired[name]=1;});return;}
   triggers.forEach(([t,name])=>{
     if(sec<=t&&!fired[name]){fired[name]=1;localStorage.setItem('fired',JSON.stringify(fired));const v=name==='5分前'?5:name==='3分前'?3:null; if(v)fetch('https://script.google.com/macros/s/AKfycbxY8F4cnzo7leOVGaA1l1yWDVZ3Dy4GZRaSfpJde5GLXPL7c-XUEIfuApLZD4CoMD4l/exec?status='+v,{mode:'no-cors'}).catch(()=>{}); log(name+' 発動'+(v?'（送信済み）':'（未送信）')); setTimeout(()=>document.getElementById('stop').click(),60000);}
   });
@@ -129,7 +130,7 @@ async function start(){
   try{
     $('sub').textContent='住所を検索中…';
     dest=await geocode($('addr').value.trim()); localStorage.setItem('addr',$('addr').value.trim()); localStorage.setItem('dest',JSON.stringify(dest));
-    log('目的地: '+dest.name); if($('destName'))$('destName').innerHTML='<span style="color:#999">目的地: </span>'+dest.name; fired={}; samples=[]; smooth=null; if(!(mode&&mode.includes('手動')))mode=null; lastT=0;
+    log('目的地: '+dest.name); if($('destName'))$('destName').innerHTML='<span style="color:#999">目的地: </span>'+dest.name; fired={}; samples=[]; smooth=null; armed=false; if(!(mode&&mode.includes('手動')))mode=null; lastT=0;
     watchId=navigator.geolocation.watchPosition(p=>{
       if(p.coords.accuracy>100) return;
       pos={lat:p.coords.latitude,lon:p.coords.longitude};
