@@ -73,7 +73,8 @@ async function route(){
     if(sec<=t&&!fired[name]){fired[name]=1;log(name+' のタイミング（テスト：未送信）');}
   });
 }
-$('start').onclick=async()=>{
+let lastAddr='';
+async function start(){
   try{
     $('sub').textContent='住所を検索中…';
     dest=await geocode($('addr').value.trim());
@@ -87,5 +88,14 @@ $('start').onclick=async()=>{
     setTimeout(route,1500);
     $('sub').textContent='GPS取得中…';
   }catch(e){$('sub').textContent=e.message;}
-};
+}
+$('start').onclick=start;
+let debounce=null;
+$('addr').addEventListener('input',()=>{
+  clearTimeout(debounce);
+  debounce=setTimeout(()=>{
+    const v=$('addr').value.trim();
+    if(v.length>=4&&v!==lastAddr){lastAddr=v;start();}
+  },800);
+});
 </script></body></html>
