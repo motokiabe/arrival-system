@@ -29,7 +29,7 @@ label{font-size:16px;color:#aaa}
 <script>
 let dest=null, pos=null, fired={}, timer=null, samples=[], smooth=null, mode=null, lastT=0, watchId=null;
 const $=id=>document.getElementById(id);
-function log(m){const d=document.createElement('div');if(m.includes('発動（'))d.className='fired';d.textContent=new Date().toLocaleTimeString()+' '+m;$('log').appendChild(d);}
+function log(m){const d=document.createElement('div');if(m.includes('発動（'))d.className='fired';d.textContent=new Date().toLocaleTimeString()+' '+m;$('log').prepend(d);}
 function kanjiNum(s){const d={'一':1,'二':2,'三':3,'四':4,'五':5,'六':6,'七':7,'八':8,'九':9};
   if(s==='十')return 10; if(s.includes('十')){const[a,b]=s.split('十');return (a?d[a]:1)*10+(b?d[b]:0);} return d[s]||s;}
 async function gsi(q){
@@ -93,10 +93,10 @@ async function route(){
   const sec=Math.max(0,smooth);
   if(mode===null){ mode=sec<=600?'3分前のみ（移動10分以内）':'5分前のみ（移動11分以上）'; log('発動条件: '+mode); }
   $('eta').textContent=Math.ceil(sec/60)+'分';
-  $('sub').textContent='残り約'+km.toFixed(1)+'km / 到着予定 '+new Date(Date.now()+sec*1000).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})+' / '+mode;
+  $('sub').textContent='残り約'+km.toFixed(1)+'km / 到着予定 '+new Date(Date.now()+sec*1000).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
   const triggers=mode.startsWith('3')?[[240,'3分前'],[30,'まもなく到着']]:[[360,'5分前'],[30,'まもなく到着']];
   triggers.forEach(([t,name])=>{
-    if(sec<=t&&!fired[name]){fired[name]=1;localStorage.setItem('fired',JSON.stringify(fired));const v=name==='5分前'?5:name==='3分前'?3:null; if(v)fetch('https://script.google.com/macros/s/AKfycbxY8F4cnzo7leOVGaA1l1yWDVZ3Dy4GZRaSfpJde5GLXPL7c-XUEIfuApLZD4CoMD4l/exec?status='+v,{mode:'no-cors'}).catch(()=>{}); log(name+' 発動'+(v?'（送信済み）':'（未送信）'));}
+    if(sec<=t&&!fired[name]){fired[name]=1;localStorage.setItem('fired',JSON.stringify(fired));const v=name==='5分前'?5:name==='3分前'?3:null; if(v)fetch('https://script.google.com/macros/s/AKfycbxY8F4cnzo7leOVGaA1l1yWDVZ3Dy4GZRaSfpJde5GLXPL7c-XUEIfuApLZD4CoMD4l/exec?status='+v,{mode:'no-cors'}).catch(()=>{}); log(name+' 発動'+(v?'（送信済み）':'（未送信）')); setTimeout(()=>document.getElementById('stop').click(),60000);}
   });
 }
 let lastAddr='';
