@@ -122,7 +122,7 @@ async function route(){
   const raw=j.trip.summary.time, km=j.trip.summary.length;
   if(smooth!==null&&raw>smooth+120){window._jump=(window._jump||0)+1;if(window._jump<2){log('位置の跳ねを無視');return;}}else window._jump=0;
   samples=[raw]; smooth=raw; lastT=Date.now();
-  const sec=Math.max(0,smooth);
+  const sec=Math.max(0,smooth); const want=sec<=480?10000:15000; if(window._iv!==want){window._iv=want;clearInterval(timer);timer=setInterval(route,want);}
   if(mode===null){ mode=sec<=600?'3分前のみ（移動10分以内）':'5分前のみ（移動11分以上）'; log('発動条件: '+mode); }
   $('eta').textContent=Math.ceil(sec/60)+'分';
   $('sub').textContent='残り約'+km.toFixed(1)+'km / 到着予定 '+new Date(Date.now()+sec*1000).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
