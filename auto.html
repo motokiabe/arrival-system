@@ -78,9 +78,25 @@ function showCands(list){
     c.appendChild(b);});
 }
 const broad=n=>/^(東京都|神奈川県|千葉県)([^0-9０-９]*[市区町村])?$/.test(n);
+async function photonList(q){
+  try{
+    const u='https://photon.komoot.io/api/?limit=8&bbox=138.9,34.9,140.9,36.0&q='+encodeURIComponent(q);
+    const j=await (await fetch(u)).json();
+    const out=[];
+    for(const f of (j.features||[])){
+      const pr=f.properties||{}; if(!pr.name)continue;
+      const pref=pr.state||(pr.city==='東京都'?'東京都':'');
+      const name=(pref?pref:'')+(pr.district||'')+(pr.locality||'')+' '+pr.name;
+      if(!out.some(o=>o.name===name))out.push({lat:f.geometry.coordinates[1],lon:f.geometry.coordinates[0],name,pref:pref||'東京都'});
+    }
+    out.sort((x,y)=>(x.pref==='東京都'?0:1)-(y.pref==='東京都'?0:1));
+    return out;
+  }catch(e){return[];}
+}
 async function geocode(q){
   const addressLike=/[0-9０-９]/.test(q)&&/(丁目|番地|号|-|ー)/.test(q);
   if(addressLike){const a=await gsi(q); if(a&&!broad(a.name)) return a;}
+  const pl=await photonList(q); if(pl.length){showCands(pl);return pl[0];}
   let hit=null;
   if(!/(東京都|神奈川県|千葉県|東京|神奈川|千葉|横浜|川崎)/.test(q)) hit=await osm('東京都 '+q);
   if(!hit) hit=await osm(q);
