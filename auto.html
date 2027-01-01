@@ -121,7 +121,7 @@ async function route(){
   if(!j.trip||!j.trip.summary){$('sub').textContent='経路が計算できません';return;}
   const raw=j.trip.summary.time, km=j.trip.summary.length;
   if(smooth!==null&&raw>smooth+120){window._jump=(window._jump||0)+1;if(window._jump<2){log('位置の跳ねを無視');return;}}else window._jump=0;
-  samples=[raw]; smooth=raw; lastT=Date.now();
+  samples=[raw]; smooth=raw*0.85; if(km<0.3)smooth=Math.min(smooth,60); lastT=Date.now();
   const sec=Math.max(0,smooth); const want=sec<=480?10000:15000; if(window._iv!==want){window._iv=want;clearInterval(timer);timer=setInterval(route,want);}
   if(mode===null){ mode=sec<=600?'3分前のみ（移動10分以内）':'5分前のみ（移動11分以上）'; log('発動条件: '+mode); }
   $('eta').textContent=Math.ceil(sec/60)+'分';
@@ -129,7 +129,7 @@ async function route(){
   const triggers=mode.startsWith('3')?[[240,'3分前'],[60,'まもなく到着']]:[[360,'5分前'],[60,'まもなく到着']];
   if(!armed){armed=true;triggers.forEach(([t,name])=>{if(sec<=t)fired[name]=1;});return;}
   triggers.forEach(([t,name])=>{
-    if(sec<=t&&!fired[name]){fired[name]=1;localStorage.setItem('fired',JSON.stringify(fired));const v=name==='5分前'?5:name==='3分前'?3:'arrival'; if(v)fetch('https://script.google.com/macros/s/AKfycbxY8F4cnzo7leOVGaA1l1yWDVZ3Dy4GZRaSfpJde5GLXPL7c-XUEIfuApLZD4CoMD4l/exec?status='+v,{mode:'no-cors'}).catch(()=>{}); log(name+' 発動（送信済み）'); if(name==='まもなく到着')setTimeout(()=>document.getElementById('stop').click(),1000);}
+    if(sec<=t&&!fired[name]){fired[name]=1;localStorage.setItem('fired',JSON.stringify(fired));const v=name==='5分前'?5:name==='3分前'?3:'arrival'; if(v){const send=()=>fetch('https://script.google.com/macros/s/AKfycbxY8F4cnzo7leOVGaA1l1yWDVZ3Dy4GZRaSfpJde5GLXPL7c-XUEIfuApLZD4CoMD4l/exec?status='+v,{mode:'no-cors'}).catch(()=>{});send();setTimeout(send,3000);} log(name+' 発動（送信済み）'); if(name==='まもなく到着')setTimeout(()=>document.getElementById('stop').click(),1000);}
   });
 }
 let lastAddr='';
