@@ -150,7 +150,7 @@ $('addr').addEventListener('input',()=>{
     if(v.length>=2&&v!==lastAddr){lastAddr=v;start();} if(v===''&&lastAddr!==''){lastAddr='';stopAll();}
   },800);
 });
-(function(){const a=localStorage.getItem('addr'); if(a){$('addr').value=a; lastAddr=a; try{fired=JSON.parse(localStorage.getItem('fired')||'{}');}catch(e){} start();}})();
+localStorage.removeItem('addr');
 </script><div style="width:92%;margin:14px auto;display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px">
 <button data-send="5" style="padding:12px 0;margin:0">5分前</button><button data-send="3" style="padding:12px 0;margin:0">3分前</button><button data-send="arrival" style="padding:12px 0;margin:0">まもなく</button>
 <button data-send="left" style="padding:12px 0;margin:0">左</button><button data-send="reset" style="padding:12px 0;margin:0">リセット</button><button data-send="right" style="padding:12px 0;margin:0">右</button></div>
