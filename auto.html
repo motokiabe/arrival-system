@@ -142,7 +142,7 @@ async function start(){
   }catch(e){$('sub').textContent=e.message;}
 }
 let debounce=null;
-$('addr').$('addr').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('addr').blur();}});
+$('addr').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('addr').blur();}});
 $('addr').addEventListener('input',()=>{
   clearTimeout(debounce);
   debounce=setTimeout(()=>{
