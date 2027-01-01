@@ -77,9 +77,10 @@ function showCands(list){
     b.onclick=()=>{dest=o;fired={};samples=[];smooth=null;if(!(mode&&mode.includes('手動')))mode=null;lastT=0;log('目的地: '+o.name);c.innerHTML='';route();};
     c.appendChild(b);});
 }
+const broad=n=>/^(東京都|神奈川県|千葉県)([^0-9０-９]*[市区町村])?$/.test(n);
 async function geocode(q){
   const addressLike=/[0-9０-９]/.test(q)&&/(丁目|番地|号|-|ー)/.test(q);
-  if(addressLike){const a=await gsi(q); if(a) return a;}
+  if(addressLike){const a=await gsi(q); if(a&&!broad(a.name)) return a;}
   let hit=null;
   if(!/(東京都|神奈川県|千葉県|東京|神奈川|千葉|横浜|川崎)/.test(q)) hit=await osm('東京都 '+q);
   if(!hit) hit=await osm(q);
@@ -87,10 +88,10 @@ async function geocode(q){
     const shorter=q.replace(/(メインタワー|本館|新館|別館|タワー|ビル|号館).*$/,'').trim();
     if(shorter&&shorter!==q) hit=await osm(shorter);
   }
-  const list=await osmList(q); showCands(list); if(list.length) return list[0];
-  if(hit) return hit;
-  const a=await gsi(q); if(a) return a;
-  const b=await gsi('東京都'+q); if(b) return b;
+  const list=(await osmList(q)).filter(o=>!broad(o.name)); showCands(list); if(list.length) return list[0];
+  if(hit&&!broad(hit.name)) return hit;
+  const a=await gsi(q); if(a&&!broad(a.name)) return a;
+  const b=await gsi('東京都'+q); if(b&&!broad(b.name)) return b;
   throw new Error('東京・神奈川・千葉で場所が見つかりません');
 }
 async function route(){
