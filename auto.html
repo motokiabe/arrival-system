@@ -27,7 +27,7 @@ button:active{background:#666 !important;color:#fff !important}
 <div style="margin:8px auto;width:92%;display:flex;gap:8px"><button id="mode5" style="flex:1;padding:8px 0;margin:0">5分前</button><button id="mode3" style="flex:1;padding:8px 0;margin:0">3分前</button></div>
 
 <button id="stop" style="color:#ff6b60;border-color:#ff6b60">停止（手動に切り替え）</button>
-<div id="eta">--分</div><div id="sub"></div><div id="log"></div>
+<div id="destName" style="font-size:15px;color:#ccc;margin-top:6px"></div><div id="eta">--分</div><div id="sub"></div><div id="log"></div>
 <script>
 let dest=null, pos=null, fired={}, timer=null, samples=[], smooth=null, mode=null, lastT=0, watchId=null, armed=false;
 const $=id=>document.getElementById(id);
@@ -161,7 +161,7 @@ async function pollSync(){
   try{
     const r=await fetch(SYNC+'/json?poll=1&since=12h'); const txt=await r.text();
     const lines=txt.trim().split('\n').filter(Boolean); if(!lines.length)return;
-    const last=JSON.parse(lines[lines.length-1]); const data=JSON.parse(last.message);
+    const msgs=lines.map(l=>{try{return JSON.parse(l)}catch(e){return null}}).filter(m=>m&&m.event==='message'&&m.message); if(!msgs.length)return; const last=msgs[msgs.length-1]; const data=JSON.parse(last.message);
     if(data.t>syncSeen){syncSeen=data.t;localStorage.setItem('syncSeen',syncSeen);
       if(data.addr&&data.addr!==document.getElementById('addr').value){
         document.getElementById('addr').value=data.addr; lastAddr=data.addr;
