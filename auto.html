@@ -27,6 +27,7 @@ button:active{background:#666 !important;color:#fff !important}
 <div style="margin:8px auto;width:92%;display:flex;gap:6px"><button id="mode5" style="flex:1;padding:8px 0;margin:0">5分前</button><button id="mode3" style="flex:1;padding:8px 0;margin:0">3分前</button></div>
 
 <button id="office" style="width:92%">事務所</button>
+<button id="gmap" style="width:92%">Googleマップで開く</button>
 <button id="stop" style="color:#ff6b60;border-color:#ff6b60">停止（手動に切り替え）</button>
 <div id="destName" style="font-size:15px;color:#ccc;margin-top:6px"></div><div id="eta">--分</div><div id="sub"></div><div id="log"></div>
 <script>
@@ -193,7 +194,8 @@ async function pollSync(){
   }catch(e){}
 }
 setInterval(pollSync,5000); pollSync();
-</script></body></html>
+</script><script>document.getElementById('gmap').onclick=()=>{if(!dest){log('目的地が未設定です');return;}location.href='comgooglemaps://?daddr='+dest.lat+','+dest.lon+'&directionsmode=driving';setTimeout(()=>{if(!document.hidden)location.href='https://www.google.com/maps/dir/?api=1&destination='+dest.lat+','+dest.lon+'&travelmode=driving';},1200);};</script>
+</body></html>
 
 <script>
 document.getElementById('mic').onclick=()=>{
