@@ -168,6 +168,7 @@ async function start(){
 let debounce=null;
 $('addr').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('addr').blur();}});
 $('addr').addEventListener('input',()=>{
+  document.getElementById('cands').innerHTML='';
   clearTimeout(debounce);
   debounce=setTimeout(()=>{
     const v=$('addr').value.trim();
