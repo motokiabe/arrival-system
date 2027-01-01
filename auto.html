@@ -147,7 +147,7 @@ $('addr').addEventListener('input',()=>{
   clearTimeout(debounce);
   debounce=setTimeout(()=>{
     const v=$('addr').value.trim();
-    if(v.length>=2&&v!==lastAddr){lastAddr=v;start();}
+    if(v.length>=2&&v!==lastAddr){lastAddr=v;start();} if(v===''&&lastAddr!==''){lastAddr='';stopAll();}
   },800);
 });
 (function(){const a=localStorage.getItem('addr'); if(a){$('addr').value=a; lastAddr=a; try{fired=JSON.parse(localStorage.getItem('fired')||'{}');}catch(e){} start();}})();
@@ -160,7 +160,7 @@ let syncSeen=+(localStorage.getItem('syncSeen')||0);
 async function publishSync(addr){try{const r=await fetch(SYNC+'/set?d='+encodeURIComponent(JSON.stringify({addr:addr,mode:mode||'',t:Date.now()})));log('同期送信: '+r.status);}catch(e){log('同期送信失敗: '+e.message);}}
 async function pollSync(){
   try{
-    const r=await fetch(SYNC+'/get'); const data=await r.json(); if(!data.addr)return;
+    const r=await fetch(SYNC+'/get'); const data=await r.json(); if(data.addr===''){if(data.t>syncSeen){syncSeen=data.t;localStorage.setItem('syncSeen',syncSeen);document.getElementById('addr').value='';lastAddr='';stopAll(true);log('同期: 停止');}return;} if(!data.addr)return;
     if(data.t>syncSeen){syncSeen=data.t;localStorage.setItem('syncSeen',syncSeen);
       if(data.addr&&data.addr!==document.getElementById('addr').value){
         document.getElementById('addr').value=data.addr; lastAddr=data.addr;
@@ -187,7 +187,7 @@ document.getElementById('mic').onclick=()=>{
   rec.onend=()=>{document.getElementById('mic').classList.remove('live');};rec.onerror=()=>{document.getElementById('mic').classList.remove('live');document.getElementById('sub').textContent='音声入力ができませんでした。キーボードのマイクを使ってください';};
   rec.start();
 };
-document.getElementById('clear').onclick=()=>{const a=document.getElementById('addr');a.value='';a.focus();};
+document.getElementById('clear').onclick=()=>{const a=document.getElementById('addr');a.value='';lastAddr='';stopAll();a.focus();};
 document.getElementById('stop').onclick=()=>{
   clearInterval(timer); timer=null;
   if(watchId!==null) navigator.geolocation.clearWatch(watchId);
