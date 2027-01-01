@@ -120,6 +120,7 @@ async function route(){
   const j=await r.json();
   if(!j.trip||!j.trip.summary){$('sub').textContent='経路が計算できません';return;}
   const raw=j.trip.summary.time, km=j.trip.summary.length;
+  if(smooth!==null&&raw>smooth+120){window._jump=(window._jump||0)+1;if(window._jump<2){log('位置の跳ねを無視');return;}}else window._jump=0;
   samples=[raw]; smooth=raw; lastT=Date.now();
   const sec=Math.max(0,smooth);
   if(mode===null){ mode=sec<=600?'3分前のみ（移動10分以内）':'5分前のみ（移動11分以上）'; log('発動条件: '+mode); }
