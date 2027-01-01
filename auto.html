@@ -156,7 +156,7 @@ $('addr').addEventListener('input',()=>{
 <script>document.querySelectorAll('[data-send]').forEach(b=>b.onclick=()=>{fetch('https://script.google.com/macros/s/AKfycbxY8F4cnzo7leOVGaA1l1yWDVZ3Dy4GZRaSfpJde5GLXPL7c-XUEIfuApLZD4CoMD4l/exec?status='+b.dataset.send,{mode:'no-cors'}).catch(()=>{});log(b.textContent+' 手動送信');});</script><script>
 const SYNC='https://ntfy.sh/motoki-arrival-7f3k9x2';
 let syncSeen=+(localStorage.getItem('syncSeen')||0);
-async function publishSync(addr){try{const r=await fetch(SYNC,{method:'POST',mode:'no-cors',body:JSON.stringify({addr:addr,mode:mode||'',t:Date.now()})});log('同期送信: '+r.status);}catch(e){log('同期送信失敗: '+e.message);}}
+async function publishSync(addr){try{const r=await fetch(SYNC+'/publish?message='+encodeURIComponent(JSON.stringify({addr:addr,mode:mode||'',t:Date.now()})));log('同期送信: '+r.status);}catch(e){log('同期送信失敗: '+e.message);}}
 async function pollSync(){
   try{
     const r=await fetch(SYNC+'/json?poll=1&since=12h'); const txt=await r.text();
