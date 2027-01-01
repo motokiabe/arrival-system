@@ -120,18 +120,7 @@ async function route(){
   const j=await r.json();
   if(!j.trip||!j.trip.summary){$('sub').textContent='経路が計算できません';return;}
   const raw=j.trip.summary.time, km=j.trip.summary.length;
-  samples.push(raw); if(samples.length>5) samples.shift();
-  const sorted=[...samples].sort((a,b)=>a-b);
-  const med=sorted[Math.floor(sorted.length/2)];
-  const now=Date.now(), dt=lastT?(now-lastT)/1000:0; lastT=now;
-  if(dt>45){ samples=[raw]; smooth=raw; }
-  if(smooth===null){ smooth=med; }
-  else{
-    // expected decrease by elapsed time; allow slow increase, normal decrease
-    const expected=smooth-dt;
-    if(med>expected) smooth=expected+Math.min(med-expected, dt*0.5+10);
-    else smooth=med; // closer latest value wins immediately
-  }
+  samples=[raw]; smooth=raw; lastT=Date.now();
   const sec=Math.max(0,smooth);
   if(mode===null){ mode=sec<=600?'3分前のみ（移動10分以内）':'5分前のみ（移動11分以上）'; log('発動条件: '+mode); }
   $('eta').textContent=Math.ceil(sec/60)+'分';
