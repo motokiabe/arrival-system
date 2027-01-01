@@ -146,7 +146,7 @@ $('addr').addEventListener('input',()=>{
   clearTimeout(debounce);
   debounce=setTimeout(()=>{
     const v=$('addr').value.trim();
-    if(v.length>=4&&v!==lastAddr){lastAddr=v;start();}
+    if(v.length>=2&&v!==lastAddr){lastAddr=v;start();}
   },800);
 });
 (function(){const a=localStorage.getItem('addr'); if(a){$('addr').value=a; lastAddr=a; try{fired=JSON.parse(localStorage.getItem('fired')||'{}');}catch(e){} start();}})();
