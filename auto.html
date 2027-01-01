@@ -196,7 +196,7 @@ document.getElementById('mic').onclick=()=>{
   rec.start();
 };
 document.getElementById('clear').onclick=()=>{const a=document.getElementById('addr');a.value='';lastAddr='';stopAll();a.focus();};
-document.window.stopAll=function(silent){if(!silent&&window.publishSync)publishSync('');document.getElementById('stop').dataset.silent=silent?'1':'';document.getElementById('stop').click();};
+window.stopAll=function(silent){if(!silent&&window.publishSync)publishSync('');document.getElementById('stop').dataset.silent=silent?'1':'';document.getElementById('stop').click();};
 document.getElementById('office').onclick=()=>{const a=document.getElementById('addr');a.value='東京都品川区西五反田1-11-9';lastAddr=a.value;start();};
 document.getElementById('stop').onclick=()=>{
   if(window.publishSync&&!document.getElementById('stop').dataset.silent)publishSync('');document.getElementById('stop').dataset.silent='';
