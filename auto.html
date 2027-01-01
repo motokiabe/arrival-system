@@ -129,7 +129,7 @@ async function start(){
   try{await navigator.wakeLock.request('screen');}catch(e){}
   try{
     $('sub').textContent='住所を検索中…';
-    dest=await geocode($('addr').value.trim()); localStorage.setItem('addr',$('addr').value.trim()); localStorage.setItem('dest',JSON.stringify(dest));
+    dest=await geocode($('addr').value.trim()); localStorage.setItem('addr',$('addr').value.trim()); if(window.publishSync)publishSync($('addr').value.trim()); localStorage.setItem('dest',JSON.stringify(dest));
     log('目的地: '+dest.name); if($('destName'))$('destName').innerHTML='<span style="color:#999">目的地: </span>'+dest.name; fired={}; samples=[]; smooth=null; armed=false; if(!(mode&&mode.includes('手動')))mode=null; lastT=0;
     watchId=navigator.geolocation.watchPosition(p=>{
       if(p.coords.accuracy>100) return;
@@ -153,7 +153,25 @@ $('addr').addEventListener('input',()=>{
 </script><div style="width:92%;margin:14px auto;display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px">
 <button data-send="5" style="padding:12px 0;margin:0">5分前</button><button data-send="3" style="padding:12px 0;margin:0">3分前</button><button data-send="arrival" style="padding:12px 0;margin:0">まもなく</button>
 <button data-send="left" style="padding:12px 0;margin:0">左</button><button data-send="reset" style="padding:12px 0;margin:0">リセット</button><button data-send="right" style="padding:12px 0;margin:0">右</button></div>
-<script>document.querySelectorAll('[data-send]').forEach(b=>b.onclick=()=>{fetch('https://script.google.com/macros/s/AKfycbxY8F4cnzo7leOVGaA1l1yWDVZ3Dy4GZRaSfpJde5GLXPL7c-XUEIfuApLZD4CoMD4l/exec?status='+b.dataset.send,{mode:'no-cors'}).catch(()=>{});log(b.textContent+' 手動送信');});</script></body></html>
+<script>document.querySelectorAll('[data-send]').forEach(b=>b.onclick=()=>{fetch('https://script.google.com/macros/s/AKfycbxY8F4cnzo7leOVGaA1l1yWDVZ3Dy4GZRaSfpJde5GLXPL7c-XUEIfuApLZD4CoMD4l/exec?status='+b.dataset.send,{mode:'no-cors'}).catch(()=>{});log(b.textContent+' 手動送信');});</script><script>
+const SYNC='https://ntfy.sh/motoki-arrival-7f3k9x2';
+let syncSeen=+(localStorage.getItem('syncSeen')||0);
+async function publishSync(addr){try{await fetch(SYNC,{method:'POST',body:JSON.stringify({addr:addr,mode:mode||'',t:Date.now()})});}catch(e){}}
+async function pollSync(){
+  try{
+    const r=await fetch(SYNC+'/json?poll=1&since=12h'); const txt=await r.text();
+    const lines=txt.trim().split('\n').filter(Boolean); if(!lines.length)return;
+    const last=JSON.parse(lines[lines.length-1]); const data=JSON.parse(last.message);
+    if(data.t>syncSeen){syncSeen=data.t;localStorage.setItem('syncSeen',syncSeen);
+      if(data.addr&&data.addr!==document.getElementById('addr').value){
+        document.getElementById('addr').value=data.addr; lastAddr=data.addr;
+        if(data.mode)mode=data.mode;
+        log('同期: '+data.addr); start();
+      }}
+  }catch(e){}
+}
+setInterval(pollSync,5000); pollSync();
+</script></body></html>
 
 <script>
 document.getElementById('mic').onclick=()=>{
