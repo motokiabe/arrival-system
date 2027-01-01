@@ -168,7 +168,7 @@ let syncSeen=+(localStorage.getItem('syncSeen')||0);
 async function publishSync(addr){try{const r=await fetch(SYNC+'/set?d='+encodeURIComponent(JSON.stringify({addr:addr,mode:mode||'',t:Date.now()})));log('同期送信: '+r.status);}catch(e){log('同期送信失敗: '+e.message);}}
 async function pollSync(){
   try{
-    const r=await fetch(SYNC+'/get'); const txt=await r.text(); let data; try{data=JSON.parse(txt);}catch(e){return;} if(data.addr===''){if(data.t>syncSeen){syncSeen=data.t;localStorage.setItem('syncSeen',syncSeen);document.getElementById('addr').value='';lastAddr='';stopAll(true);log('同期: 停止');}return;} if(!data.addr)return;
+    const r=await fetch(SYNC+'/get'); const txt=await r.text(); let data; try{data=JSON.parse(txt);}catch(e){return;} if(data.addr===''){if(data.t>syncSeen||document.getElementById('addr').value!==''||dest){syncSeen=data.t;localStorage.setItem('syncSeen',syncSeen);document.getElementById('addr').value='';lastAddr='';stopAll(true);log('同期: 停止');}return;} if(!data.addr)return;
     if(data.t>syncSeen){syncSeen=data.t;localStorage.setItem('syncSeen',syncSeen);
       if(data.addr&&data.addr!==document.getElementById('addr').value){
         document.getElementById('addr').value=data.addr; lastAddr=data.addr;
