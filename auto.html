@@ -189,6 +189,7 @@ document.getElementById('mic').onclick=()=>{
 };
 document.getElementById('clear').onclick=()=>{const a=document.getElementById('addr');a.value='';lastAddr='';stopAll();a.focus();};
 document.getElementById('stop').onclick=()=>{
+  if(window.publishSync)publishSync('');
   clearInterval(timer); timer=null;
   if(watchId!==null) navigator.geolocation.clearWatch(watchId);
   dest=null; smooth=null; mode=null; samples=[]; document.getElementById('mode5').style.background='';document.getElementById('mode3').style.background='';
