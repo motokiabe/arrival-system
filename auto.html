@@ -105,9 +105,12 @@ HOTELS.push(
 ['カラフル','HOTEL COLORFUL P&A 新宿','東京都新宿区歌舞伎町2-45-10'],['ボン新宿','HOTEL Bon 新宿','東京都新宿区歌舞伎町2-45-14'],['ユカ新宿','HOTEL YUKA 新宿','東京都新宿区歌舞伎町2-45-16'],['アズーリ','HOTEL AZURI 新宿','東京都新宿区歌舞伎町2-45-17'],['バリアン新宿本店','ホテルバリアンリゾート新宿本店','東京都新宿区歌舞伎町2-1-11'],['バリアン東新宿','ホテルバリアンリゾート東新宿','東京都新宿区歌舞伎町2-19-17'],['センス新宿','ホテル センス 東京','東京都新宿区歌舞伎町2-6-3'],['ラピア','HOTEL LaPia 新宿','東京都新宿区歌舞伎町2-29-2'],['パシャ','PASHA 新宿','東京都新宿区歌舞伎町2-10-12'],['ステラート','ホテル ステラート 新宿','東京都新宿区歌舞伎町2-11-1'],['グランシャリオ','HOTEL GRAND CHARIOT 新宿','東京都新宿区歌舞伎町2-6-1'],['アン新宿','HOTEL 晏 新宿','東京都新宿区歌舞伎町2-7-5'],['オニキス新宿','HOTEL ORION 新宿','東京都新宿区歌舞伎町2-11-12'],['アーバンステージ','HOTEL URBAN STAGE 新宿','東京都新宿区歌舞伎町2-11-14'],['ラビオ','Hotel Labio 新宿','東京都新宿区歌舞伎町2-35-1']);
 function normQ(q){return q.replace(/[\s・ー\-]/g,'').replace(/ホテル|hotel/gi,'').replace(/五反田/g,'').toLowerCase();}
 async function hotelDict(q){const n=normQ(q);if(!n)return null;const h=HOTELS.find(x=>normQ(x[0])===n||n.includes(normQ(x[0])));if(!h)return null;const a=await gsi(h[2]);return a?{lat:a.lat,lon:a.lon,name:h[2]+' '+h[1],pref:'東京都'}:null;}
+const AREAS={'五反田':'東京都品川区東五反田1-18','渋谷':'東京都渋谷区道玄坂2-20','目黒':'東京都目黒区下目黒2-1','恵比寿':'東京都渋谷区恵比寿南1-9','蒲田':'東京都大田区蒲田5-2','錦糸町':'東京都墨田区江東橋4-6','鶯谷':'東京都台東区根岸1-7','新宿':'東京都新宿区歌舞伎町2-11','歌舞伎町':'東京都新宿区歌舞伎町2-11','池袋':'東京都豊島区池袋1-4','上野':'東京都台東区上野2-1','浅草':'東京都台東区浅草2-1','大久保':'東京都新宿区百人町1-23','新大久保':'東京都新宿区百人町1-23','高田馬場':'東京都新宿区高田馬場2-1','吉祥寺':'東京都武蔵野市吉祥寺本町1-8','町田':'東京都町田市原町田6-1','立川':'東京都立川市曙町2-1','八王子':'東京都八王子市旭町1-1','横浜':'神奈川県横浜市西区南幸2-1','川崎':'神奈川県川崎市川崎区駅前本町1-1','千葉':'千葉県千葉市中央区富士見2-1','船橋':'千葉県船橋市本町4-1','柏':'千葉県柏市柏1-1'};
+async function areaLove(q){const m=q.replace(/[\s　]/g,'').match(/^(.+?)(ラブホテル|ラブホ)$/);if(!m)return null;const a=AREAS[m[1]];if(!a)return null;const g=await gsi(a);return g?{lat:g.lat,lon:g.lon,name:a+' '+m[1]+'ラブホテル街',pref:a.startsWith('東京')?'東京都':a.slice(0,3)}:null;}
 async function geocode(q){
   const addressLike=/[0-9０-９]/.test(q)&&/(丁目|番地|号|-|ー)/.test(q);
   if(addressLike){const a=await gsi(q); if(a&&!broad(a.name)) return a;}
+  const al=await areaLove(q); if(al)return al;
   const hd=await hotelDict(q); if(hd)return hd;
   const pl=await photonList(q); if(pl.length){showCands(pl);return pl[0];}
   let hit=null;
