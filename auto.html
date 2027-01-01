@@ -94,9 +94,14 @@ async function photonList(q){
     return out;
   }catch(e){return[];}
 }
+const HOTELS=[
+['サラグランデ','SARA GRANDE 五反田','東京都品川区東五反田1-20-3'],['エメラルド','ホテル エメラルド 五反田','東京都品川区西五反田2-16-10'],['シーズ','HOTEL SEEDS 五反田','東京都品川区西五反田2-3-6'],['バリバリアネックス','ホテル バリバリANNEX 五反田','東京都品川区東五反田1-17-1'],['バリバリ','ホテル バリバリ 五反田','東京都品川区西五反田2-5-10'],['ピース','HOTEL PEACE 五反田','東京都品川区西五反田2-5-2'],['イーアイ','ホテル イーアイ 五反田','東京都品川区東五反田1-18-12'],['リオス','HOTEL Lios3 五反田','東京都品川区東五反田1-19-11'],['カーム','The CALM Hotel Tokyo 五反田','東京都品川区東五反田1-23-1'],['サラ','SARA 五反田','東京都品川区東五反田1-17-3'],['マーレ','HOTEL MARE 五反田','東京都品川区西五反田2-3-1'],['マーブル','ホテル マーブル','東京都品川区東五反田1-12-4'],['ビーサイド','HOTEL B-SIDE 五反田','東京都品川区西五反田1-11-4'],['プアラニ','HOTEL Pualani 五反田','東京都品川区西五反田1-13-8'],['ノクス','DESIGN HOTEL NOX 五反田','東京都品川区西五反田2-3-9'],['リュクス','HOTEL LUXE SHINAGAWA','東京都品川区西五反田2-5-5'],['ヒルズ','ヒルズホテル 五反田','東京都品川区東五反田1-19-10']];
+function normQ(q){return q.replace(/[\s・ー\-]/g,'').replace(/ホテル|hotel/gi,'').replace(/五反田/g,'').toLowerCase();}
+async function hotelDict(q){const n=normQ(q);if(!n)return null;const h=HOTELS.find(x=>normQ(x[0])===n||n.includes(normQ(x[0])));if(!h)return null;const a=await gsi(h[2]);return a?{lat:a.lat,lon:a.lon,name:h[2]+' '+h[1],pref:'東京都'}:null;}
 async function geocode(q){
   const addressLike=/[0-9０-９]/.test(q)&&/(丁目|番地|号|-|ー)/.test(q);
   if(addressLike){const a=await gsi(q); if(a&&!broad(a.name)) return a;}
+  const hd=await hotelDict(q); if(hd)return hd;
   const pl=await photonList(q); if(pl.length){showCands(pl);return pl[0];}
   let hit=null;
   if(!/(東京都|神奈川県|千葉県|東京|神奈川|千葉|横浜|川崎)/.test(q)) hit=await osm('東京都 '+q);
