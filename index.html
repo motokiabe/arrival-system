@@ -343,7 +343,7 @@ let etaDest=null,etaPos=null,etaAddr='',etaSeen=0,etaEx=0,etaPosT=0;
 navigator.geolocation.watchPosition(p=>{etaPos={lat:p.coords.latitude,lon:p.coords.longitude};etaPosT=Date.now();},()=>{},{enableHighAccuracy:true});
 async function etaRoute(){
   const bar=document.getElementById('etaBar');
-  if(!etaDest||!etaPos){return;} if(Date.now()-etaPosT>30000){bar.innerHTML='到着まで --分 <span style="font-size:16px;color:#ff9;animation:blink 1.2s infinite">GPS停止</span>';bar.style.display='block';return;}
+  if(!etaDest||!etaPos){return;} if(Date.now()-etaPosT>60000){bar.innerHTML='到着まで --分 <span style="font-size:16px;color:#ff9;animation:blink 1.2s infinite">GPS停止</span>';bar.style.display='block';return;}
   try{
     const r=await fetch('https://valhalla1.openstreetmap.de/route',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({locations:[{lat:etaPos.lat,lon:etaPos.lon},{lat:etaDest.lat,lon:etaDest.lon}],costing:'auto',costing_options:{auto:{use_highways:etaEx,use_tolls:etaEx}},units:'km'})});
     const j=await r.json(); if(!j.trip||!j.trip.summary)return;
@@ -362,7 +362,7 @@ async function etaSync(){
     etaDest=await geocode(d.addr); etaRoute();
   }catch(e){}
 }
-etaSync(); setInterval(etaSync,5000); setInterval(etaRoute,15000); setInterval(()=>{if(document.getElementById('main-timer').style.display==='block')document.getElementById('etaBar').style.display='none';else if(etaDest&&etaPosT&&Date.now()-etaPosT>30000)etaRoute();},1000);
+etaSync(); setInterval(etaSync,5000); setInterval(etaRoute,15000); setInterval(()=>{if(document.getElementById('main-timer').style.display==='block')document.getElementById('etaBar').style.display='none';else if(etaDest&&etaPosT&&Date.now()-etaPosT>60000)etaRoute();},1000);
 })();
 </script>
 </body>
