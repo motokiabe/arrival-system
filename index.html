@@ -251,5 +251,118 @@
         document.getElementById('main-timer').innerHTML = min + '<span class="unit">分</span>';
     }
 </script>
+<div id="etaBar" style="position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:9999;background:rgba(0,0,0,.55);color:#fff;font-size:28px;padding:6px 22px;border-radius:0 0 16px 16px;display:none;font-family:sans-serif"></div>
+<script>
+(function(){
+function kanjiNum(s){const d={'一':1,'二':2,'三':3,'四':4,'五':5,'六':6,'七':7,'八':8,'九':9};
+  if(s==='十')return 10; if(s.includes('十')){const[a,b]=s.split('十');return (a?d[a]:1)*10+(b?d[b]:0);} return d[s]||s;}
+async function gsi(q){
+  const r=await fetch('https://msearch.gsi.go.jp/address-search/AddressSearch?q='+encodeURIComponent(q));
+  const j=await r.json();
+  if(!j.length) return null;
+  let t=j[0].properties.title; if(!/^(東京都|神奈川県|千葉県)/.test(t)) return null; t=t.replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0));
+  t=t.replace(/([一二三四五六七八九十]+)丁目/, (m,n)=>kanjiNum(n)+'-')
+     .replace(/([0-9]+)番([0-9]+)号/,'$1-$2').replace(/([0-9]+)番地?/,'$1');
+  return {lat:j[0].geometry.coordinates[1],lon:j[0].geometry.coordinates[0],name:t};
+}
+async function osm(q){
+  const r=await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=jp&addressdetails=1&viewbox=138.8,36.1,140.9,35.0&bounded=1&q='+encodeURIComponent(q));
+  const j=await r.json();
+  if(!j.length) return null;
+  const a=j[0].address||{};
+  const pref=a.state||a.province||({'JP-13':'東京都','JP-14':'神奈川県','JP-12':'千葉県'}[a['ISO3166-2-lvl4']]||''); if(!['東京都','神奈川県','千葉県'].includes(pref)) return null;
+  const city=a.city||a.town||a.village||a.county||'';
+  let town=a.neighbourhood||a.quarter||a.suburb||'';
+  town=town.replace(/([一二三四五六七八九十]+)丁目/, (m,n)=>kanjiNum(n)+'-');
+  let addr=pref+city+town;
+  if(a.house_number) addr+=a.house_number;
+  addr=addr.replace(/-$/,'');
+  return {lat:+j[0].lat,lon:+j[0].lon,name:addr||j[0].display_name};
+}
+async function osmList(q){
+  const r=await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=8&countrycodes=jp&addressdetails=1&viewbox=138.8,36.1,140.9,35.0&bounded=1&q='+encodeURIComponent(q));
+  const j=await r.json(); const out=[];
+  for(const it of j){const a=it.address||{};const pref=a.state||a.province||({'JP-13':'東京都','JP-14':'神奈川県','JP-12':'千葉県'}[a['ISO3166-2-lvl4']]||'');
+    if(!['東京都','神奈川県','千葉県'].includes(pref))continue;
+    const city=a.city||a.town||a.village||a.county||'';let town=a.neighbourhood||a.quarter||a.suburb||'';
+    town=town.replace(/([一二三四五六七八九十]+)丁目/,(m,n)=>kanjiNum(n)+'-');
+    let addr=(pref+city+town+(a.house_number||'')).replace(/-$/,'');
+    if(addr&&!out.some(o=>o.name===addr))out.push({lat:+it.lat,lon:+it.lon,name:addr,pref});}
+  out.sort((x,y)=>(x.pref==='東京都'?0:1)-(y.pref==='東京都'?0:1));
+  return out;
+}
+const broad=n=>/^(東京都|神奈川県|千葉県)([^0-9０-９]*[市区町村])?$/.test(n);
+async function photonList(q){
+  try{
+    const u='https://photon.komoot.io/api/?limit=8&bbox=138.9,34.9,140.9,36.0&q='+encodeURIComponent(q);
+    const j=await (await fetch(u)).json();
+    const out=[];
+    for(const f of (j.features||[])){
+      const pr=f.properties||{}; if(!pr.name)continue;
+      const pref=pr.state||(pr.city==='東京都'?'東京都':'');
+      const name=(pref?pref:'')+(pr.district||'')+(pr.locality||'')+' '+pr.name;
+      if(!out.some(o=>o.name===name))out.push({lat:f.geometry.coordinates[1],lon:f.geometry.coordinates[0],name,pref:pref||'東京都'});
+    }
+    out.sort((x,y)=>(x.pref==='東京都'?0:1)-(y.pref==='東京都'?0:1));
+    return out;
+  }catch(e){return[];}
+}
+const HOTELS=[
+['サラグランデ','SARA GRANDE 五反田','東京都品川区東五反田1-20-3'],['エメラルド','ホテル エメラルド 五反田','東京都品川区西五反田2-16-10'],['シーズ','HOTEL SEEDS 五反田','東京都品川区西五反田2-3-6'],['バリバリアネックス','ホテル バリバリANNEX 五反田','東京都品川区東五反田1-17-1'],['バリバリ','ホテル バリバリ 五反田','東京都品川区西五反田2-5-10'],['ピース','HOTEL PEACE 五反田','東京都品川区西五反田2-5-2'],['イーアイ','ホテル イーアイ 五反田','東京都品川区東五反田1-18-12'],['リオス','HOTEL Lios3 五反田','東京都品川区東五反田1-19-11'],['カーム','The CALM Hotel Tokyo 五反田','東京都品川区東五反田1-23-1'],['サラ','SARA 五反田','東京都品川区東五反田1-17-3'],['マーレ','HOTEL MARE 五反田','東京都品川区西五反田2-3-1'],['マーブル','ホテル マーブル','東京都品川区東五反田1-12-4'],['ビーサイド','HOTEL B-SIDE 五反田','東京都品川区西五反田1-11-4'],['プアラニ','HOTEL Pualani 五反田','東京都品川区西五反田1-13-8'],['ノクス','DESIGN HOTEL NOX 五反田','東京都品川区西五反田2-3-9'],['リュクス','HOTEL LUXE SHINAGAWA','東京都品川区西五反田2-5-5'],['ヒルズ','ヒルズホテル 五反田','東京都品川区東五反田1-19-10']];
+HOTELS.push(
+['ヴィラジュリア','VILLA GIULIA 道玄坂','東京都渋谷区道玄坂2-27-8'],['パリス','HOTEL PARIS 渋谷','東京都渋谷区道玄坂2-26-2'],['シルク','HOTEL Silk 渋谷','東京都渋谷区道玄坂1-13-9'],['ダイヤモンド','HOTEL DIAMOND 渋谷','東京都渋谷区道玄坂2-28-9'],['ゼロ','HOTEL ZERO 渋谷','東京都渋谷区道玄坂2-28-7'],['カサンドラ','カサンドラ 渋谷','東京都渋谷区道玄坂2-26-8'],['エルメ','ホテル エルメ 渋谷','東京都渋谷区道玄坂2-28-10'],['エイジア','ホテル エイジア 渋谷','東京都渋谷区道玄坂2-20-13'],['オニキス','ホテル オニキス 渋谷','東京都渋谷区道玄坂2-14-19'],['ライ','HOTEL La’i 渋谷','東京都渋谷区道玄坂2-21-8'],['ララ','HOTEL LALA 道玄坂','東京都渋谷区道玄坂2-13-1'],['ココバリ','ホテル ココバリ 渋谷','東京都渋谷区道玄坂2-20-15'],['アモーレ','ホテル アモーレ 渋谷','東京都渋谷区道玄坂2-20-22'],['ロータス渋谷','HOTEL LOTUS 渋谷','東京都渋谷区道玄坂2-14-7'],['イフ','HOTEL if 渋谷','東京都渋谷区道玄坂2-20-14'],['ロダン','ホテル ロダン 渋谷','東京都渋谷区道玄坂2-14-4'],['グリーンヒル','HOTEL GREEN HILL 渋谷','東京都渋谷区円山町1-12'],['マイレ','HOTEL Maile 渋谷','東京都渋谷区円山町10-3'],['サンロード','ホテル サンロード 渋谷','東京都渋谷区道玄坂2-12-1'],
+['リュクスエビス','HOTEL LUXE EBISU','東京都渋谷区恵比寿南1-8-6'],['ハート','HEART HOTEL 恵比寿','東京都渋谷区恵比寿南1-9-12'],['目黒エンペラー','HOTEL MEGURO EMPEROR','東京都目黒区下目黒2-1-6'],['シャルム目黒','シャルム目黒','東京都品川区上大崎2-18-24'],['アランド目黒','アランド目黒','東京都品川区上大崎2-18-23'],['ワンテンワン','HOTEL 1.10.1 恵比寿','東京都渋谷区恵比寿南1-10-1'],
+['ビラセンメイ','HOTEL Villa Senmei 蒲田','東京都大田区蒲田4-22-7'],['ラピス','HOTEL Lapis 蒲田','東京都大田区蒲田5-6-14'],['ザリップ','HOTEL the Lip 蒲田','東京都大田区西蒲田6-36-16'],['彩蒲田','HOTEL AYA 蒲田','東京都大田区蒲田5-2-9'],['ロッシェル','HOTEL ロッシェル 蒲田','東京都大田区西蒲田7-24-6'],['ルミネン','ルミネンホテル蒲田','東京都大田区蒲田4-5-2'],['アミ蒲田','HOTEL AMI 蒲田','東京都大田区西蒲田7-40-4'],['ラムセスリゾート','RAMSES RESORT 蒲田','東京都大田区西蒲田7-42-10'],['万華蒲田','ホテル 万華 蒲田','東京都大田区蒲田5-2-8'],['オーク蒲田','Hotel OAK 蒲田','東京都大田区蒲田5-5-3'],
+['バリアン錦糸町','ホテルバリアンリゾート錦糸町','東京都墨田区江東橋2-2-12'],['サラ錦糸町','SARA 錦糸町','東京都墨田区江東橋3-1-8'],['シークレットベニー','Secret Veny 錦糸町','東京都墨田区江東橋4-7-8'],['ルポ','HOTEL Rupo 錦糸町','東京都墨田区江東橋4-6-12'],['ピュアアジアン','ホテル ピュア・アジアン 錦糸町','東京都墨田区江東橋4-6-14'],['555錦糸町','HOTEL 555 錦糸町','東京都墨田区江東橋4-12-9'],
+['ニッコウ鶯谷','HOTEL NIKKO 鶯谷','東京都台東区根岸1-3-11'],['ピードア','P-DOOR 鶯谷','東京都台東区根岸2-14-5'],['カルタ鶯谷','HOTEL KARUTA 鶯谷','東京都台東区根岸1-7-12'],['ニューシーズ鶯谷','ホテル ニューシーズ鶯谷','東京都台東区根岸2-4-12'],['バリバリ鶯谷','ホテル バリバリ 鶯谷','東京都台東区根岸1-7-15'],['鶯谷倶楽部','HOTEL 鶯谷倶楽部','東京都台東区根岸2-14-3'],['エグゼ鶯谷','HOTEL EXE 鶯谷','東京都台東区根岸1-7-2'],['エグゼアネックス','HOTEL EXE ANNEX 鶯谷','東京都台東区根岸1-6-3'],['サンモリッツテラ','ホテル サンモリッツ・テラ','東京都台東区根岸1-7-1'],['シャーウッド','ホテル シャーウッド 鶯谷','東京都台東区根岸1-2-21'],['アピオ','HOTEL Apio 鶯谷','東京都台東区根岸1-8-15'],['セラアピオ','HOTEL SERA Apio 鶯谷','東京都台東区根岸1-5-23'],['ラックス鶯谷','HOTEL LUX 鶯谷','東京都台東区根岸1-5-7'],['絆','ホテル 絆 鶯谷','東京都台東区根岸2-2-11'],['プランタン','ホテル プランタン 鶯谷','東京都台東区根岸1-7-5'],['カリン','ホテル カリン 鶯谷','東京都台東区根岸1-8-16'],['クリスタル鶯谷','ホテル クリスタル 鶯谷','東京都台東区根岸1-8-4'],['サンパレス鶯谷','HOTEL SUN PALACE 鶯谷','東京都台東区根岸1-10-4'],['シーズ鶯谷','HOTEL SEEDS 鶯谷','東京都台東区根岸2-4-11'],
+['カラフル','HOTEL COLORFUL P&A 新宿','東京都新宿区歌舞伎町2-45-10'],['ボン新宿','HOTEL Bon 新宿','東京都新宿区歌舞伎町2-45-14'],['ユカ新宿','HOTEL YUKA 新宿','東京都新宿区歌舞伎町2-45-16'],['アズーリ','HOTEL AZURI 新宿','東京都新宿区歌舞伎町2-45-17'],['バリアン新宿本店','ホテルバリアンリゾート新宿本店','東京都新宿区歌舞伎町2-1-11'],['バリアン東新宿','ホテルバリアンリゾート東新宿','東京都新宿区歌舞伎町2-19-17'],['センス新宿','ホテル センス 東京','東京都新宿区歌舞伎町2-6-3'],['ラピア','HOTEL LaPia 新宿','東京都新宿区歌舞伎町2-29-2'],['パシャ','PASHA 新宿','東京都新宿区歌舞伎町2-10-12'],['ステラート','ホテル ステラート 新宿','東京都新宿区歌舞伎町2-11-1'],['グランシャリオ','HOTEL GRAND CHARIOT 新宿','東京都新宿区歌舞伎町2-6-1'],['アン新宿','HOTEL 晏 新宿','東京都新宿区歌舞伎町2-7-5'],['オニキス新宿','HOTEL ORION 新宿','東京都新宿区歌舞伎町2-11-12'],['アーバンステージ','HOTEL URBAN STAGE 新宿','東京都新宿区歌舞伎町2-11-14'],['ラビオ','Hotel Labio 新宿','東京都新宿区歌舞伎町2-35-1']);
+function normQ(q){return q.replace(/[\s・ー\-]/g,'').replace(/ホテル|hotel/gi,'').replace(/五反田/g,'').toLowerCase();}
+async function hotelDict(q){const n=normQ(q);if(!n)return null;const h=HOTELS.find(x=>normQ(x[0])===n||n.includes(normQ(x[0])));if(!h)return null;const a=await gsi(h[2]);return a?{lat:a.lat,lon:a.lon,name:h[2]+' '+h[1],pref:'東京都'}:null;}
+const AREAS={'五反田':'東京都品川区東五反田1-18','渋谷':'東京都渋谷区道玄坂2-20','目黒':'東京都目黒区下目黒2-1','恵比寿':'東京都渋谷区恵比寿南1-9','蒲田':'東京都大田区蒲田5-2','錦糸町':'東京都墨田区江東橋4-6','鶯谷':'東京都台東区根岸1-7','新宿':'東京都新宿区歌舞伎町2-11','歌舞伎町':'東京都新宿区歌舞伎町2-11','池袋':'東京都豊島区池袋1-4','上野':'東京都台東区上野2-1','浅草':'東京都台東区浅草2-1','大久保':'東京都新宿区百人町1-23','新大久保':'東京都新宿区百人町1-23','高田馬場':'東京都新宿区高田馬場2-1','吉祥寺':'東京都武蔵野市吉祥寺本町1-8','町田':'東京都町田市原町田6-1','立川':'東京都立川市曙町2-1','八王子':'東京都八王子市旭町1-1','横浜':'神奈川県横浜市西区南幸2-1','川崎':'神奈川県川崎市川崎区駅前本町1-1','千葉':'千葉県千葉市中央区富士見2-1','船橋':'千葉県船橋市本町4-1','柏':'千葉県柏市柏1-1'};
+async function areaLove(q){const m=q.replace(/[\s　]/g,'').match(/^(.+?)(ラブホテル|ラブホ)$/);if(!m)return null;const a=AREAS[m[1]];if(!a)return null;const g=await gsi(a);return g?{lat:g.lat,lon:g.lon,name:a+' '+m[1]+'ラブホテル街',pref:a.startsWith('東京')?'東京都':a.slice(0,3)}:null;}
+async function geocode(q){
+  const addressLike=/[0-9０-９]/.test(q)&&/(丁目|番地|号|-|ー)/.test(q);
+  if(addressLike){const a=await gsi(q); if(a&&!broad(a.name)) return a;}
+  const al=await areaLove(q); if(al)return al;
+  const hd=await hotelDict(q); if(hd)return hd;
+  const pl=await photonList(q); if(pl.length){return pl[0];}
+  let hit=null;
+  if(!/(東京都|神奈川県|千葉県|東京|神奈川|千葉|横浜|川崎)/.test(q)) hit=await osm('東京都 '+q);
+  if(!hit) hit=await osm(q);
+  if(!hit){
+    const shorter=q.replace(/(メインタワー|本館|新館|別館|タワー|ビル|号館).*$/,'').trim();
+    if(shorter&&shorter!==q) hit=await osm(shorter);
+  }
+  const list=(await osmList(q)).filter(o=>!broad(o.name));  if(list.length) return list[0];
+  if(hit&&!broad(hit.name)) return hit;
+  const a=await gsi(q); if(a&&!broad(a.name)) return a;
+  const b=await gsi('東京都'+q); if(b&&!broad(b.name)) return b;
+  throw new Error('東京・神奈川・千葉で場所が見つかりません');
+}
+let etaDest=null,etaPos=null,etaAddr='',etaSeen=0;
+navigator.geolocation.watchPosition(p=>{etaPos={lat:p.coords.latitude,lon:p.coords.longitude};},()=>{},{enableHighAccuracy:true});
+async function etaRoute(){
+  const bar=document.getElementById('etaBar');
+  if(!etaDest||!etaPos){return;}
+  try{
+    const r=await fetch('https://valhalla1.openstreetmap.de/route',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({locations:[{lat:etaPos.lat,lon:etaPos.lon},{lat:etaDest.lat,lon:etaDest.lon}],costing:'auto',costing_options:{auto:{use_highways:0,use_tolls:0}},units:'km'})});
+    const j=await r.json(); if(!j.trip||!j.trip.summary)return;
+    let sec=j.trip.summary.time*0.85; if(j.trip.summary.length<0.3)sec=Math.min(sec,60);
+    bar.textContent='到着まであと約'+Math.max(1,Math.ceil(sec/60))+'分';
+    bar.style.display='block';
+  }catch(e){}
+}
+async function etaSync(){
+  try{
+    const d=await (await fetch('https://arrival-sync.shift-1xs59pgo.workers.dev/get')).json();
+    if(d.t&&d.t<=etaSeen)return; etaSeen=d.t||etaSeen;
+    if(!d.addr){etaDest=null;etaAddr='';document.getElementById('etaBar').style.display='none';return;}
+    if(d.addr===etaAddr)return; etaAddr=d.addr;
+    etaDest=await geocode(d.addr); etaRoute();
+  }catch(e){}
+}
+etaSync(); setInterval(etaSync,5000); setInterval(etaRoute,15000);
+})();
+</script>
 </body>
 </html>
