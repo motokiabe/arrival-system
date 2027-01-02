@@ -251,7 +251,7 @@
         document.getElementById('main-timer').innerHTML = min + '<span class="unit">分</span>';
     }
 </script>
-<div id="etaBar" style="position:fixed;bottom:0;left:0;right:0;z-index:9999;background:#000;color:#fff;font-size:36px;padding:10px 0;text-align:center;display:none;font-family:sans-serif"></div>
+<style>@keyframes blink{50%{opacity:.2}}</style><div id="etaBar" style="position:fixed;bottom:0;left:0;right:0;z-index:9999;background:#000;color:#fff;font-size:36px;padding:10px 0;text-align:center;display:none;font-family:sans-serif"></div>
 <script>
 (function(){
 function kanjiNum(s){const d={'一':1,'二':2,'三':3,'四':4,'五':5,'六':6,'七':7,'八':8,'九':9};
@@ -339,11 +339,11 @@ async function geocode(q){
   const b=await gsi('東京都'+q); if(b&&!broad(b.name)) return b;
   throw new Error('東京・神奈川・千葉で場所が見つかりません');
 }
-let etaDest=null,etaPos=null,etaAddr='',etaSeen=0,etaEx=0;
-navigator.geolocation.watchPosition(p=>{etaPos={lat:p.coords.latitude,lon:p.coords.longitude};},()=>{},{enableHighAccuracy:true});
+let etaDest=null,etaPos=null,etaAddr='',etaSeen=0,etaEx=0,etaPosT=0;
+navigator.geolocation.watchPosition(p=>{etaPos={lat:p.coords.latitude,lon:p.coords.longitude};etaPosT=Date.now();},()=>{},{enableHighAccuracy:true});
 async function etaRoute(){
   const bar=document.getElementById('etaBar');
-  if(!etaDest||!etaPos){return;}
+  if(!etaDest||!etaPos){return;} if(Date.now()-etaPosT>30000){bar.innerHTML='到着まで --分 <span style="font-size:16px;color:#ff9;animation:blink 1.2s infinite">GPS停止</span>';bar.style.display='block';return;}
   try{
     const r=await fetch('https://valhalla1.openstreetmap.de/route',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({locations:[{lat:etaPos.lat,lon:etaPos.lon},{lat:etaDest.lat,lon:etaDest.lon}],costing:'auto',costing_options:{auto:{use_highways:etaEx,use_tolls:etaEx}},units:'km'})});
     const j=await r.json(); if(!j.trip||!j.trip.summary)return;
@@ -362,7 +362,7 @@ async function etaSync(){
     etaDest=await geocode(d.addr); etaRoute();
   }catch(e){}
 }
-etaSync(); setInterval(etaSync,5000); setInterval(etaRoute,15000); setInterval(()=>{if(document.getElementById('main-timer').style.display==='block')document.getElementById('etaBar').style.display='none';},1000);
+etaSync(); setInterval(etaSync,5000); setInterval(etaRoute,15000); setInterval(()=>{if(document.getElementById('main-timer').style.display==='block')document.getElementById('etaBar').style.display='none';else if(etaDest&&etaPosT&&Date.now()-etaPosT>30000)etaRoute();},1000);
 })();
 </script>
 </body>
