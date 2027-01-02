@@ -349,7 +349,7 @@ async function etaRoute(){
     const j=await r.json(); if(!j.trip||!j.trip.summary)return;
     let sec=j.trip.summary.time*0.85; if(j.trip.summary.length<0.3)sec=Math.min(sec,60);
     if(document.getElementById('main-timer').style.display==='block'){bar.style.display='none';return;}
-    bar.innerHTML='到着まで'+Math.max(1,Math.ceil(sec/60))+'分 <span style="font-size:18px;color:#bbb">到着予定 '+new Date(Date.now()+sec*1000).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})+' / '+etaDest.name+'</span>';
+    bar.innerHTML='到着まで '+Math.max(1,Math.ceil(sec/60))+'分  <span style="font-size:18px;color:#bbb">到着予定 '+new Date(Date.now()+sec*1000).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})+' / '+etaDest.name+'</span>';
     bar.style.display='block';
   }catch(e){}
 }
