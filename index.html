@@ -251,7 +251,7 @@
         document.getElementById('main-timer').innerHTML = min + '<span class="unit">分</span>';
     }
 </script>
-<div id="etaBar" style="position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:9999;background:rgba(0,0,0,.55);color:#fff;font-size:28px;padding:6px 22px;border-radius:0 0 16px 16px;display:none;font-family:sans-serif"></div>
+<div id="etaBar" style="position:fixed;top:0;left:0;right:0;z-index:9999;background:#000;color:#fff;font-size:28px;padding:6px 0;text-align:center;display:none;font-family:sans-serif"></div>
 <script>
 (function(){
 function kanjiNum(s){const d={'一':1,'二':2,'三':3,'四':4,'五':5,'六':6,'七':7,'八':8,'九':9};
@@ -348,7 +348,7 @@ async function etaRoute(){
     const r=await fetch('https://valhalla1.openstreetmap.de/route',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({locations:[{lat:etaPos.lat,lon:etaPos.lon},{lat:etaDest.lat,lon:etaDest.lon}],costing:'auto',costing_options:{auto:{use_highways:0,use_tolls:0}},units:'km'})});
     const j=await r.json(); if(!j.trip||!j.trip.summary)return;
     let sec=j.trip.summary.time*0.85; if(j.trip.summary.length<0.3)sec=Math.min(sec,60);
-    bar.textContent='到着まであと約'+Math.max(1,Math.ceil(sec/60))+'分';
+    bar.textContent='到着まであと'+Math.max(1,Math.ceil(sec/60))+'分';
     bar.style.display='block';
   }catch(e){}
 }
