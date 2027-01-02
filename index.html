@@ -339,13 +339,13 @@ async function geocode(q){
   const b=await gsi('東京都'+q); if(b&&!broad(b.name)) return b;
   throw new Error('東京・神奈川・千葉で場所が見つかりません');
 }
-let etaDest=null,etaPos=null,etaAddr='',etaSeen=0;
+let etaDest=null,etaPos=null,etaAddr='',etaSeen=0,etaEx=0;
 navigator.geolocation.watchPosition(p=>{etaPos={lat:p.coords.latitude,lon:p.coords.longitude};},()=>{},{enableHighAccuracy:true});
 async function etaRoute(){
   const bar=document.getElementById('etaBar');
   if(!etaDest||!etaPos){return;}
   try{
-    const r=await fetch('https://valhalla1.openstreetmap.de/route',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({locations:[{lat:etaPos.lat,lon:etaPos.lon},{lat:etaDest.lat,lon:etaDest.lon}],costing:'auto',costing_options:{auto:{use_highways:0,use_tolls:0}},units:'km'})});
+    const r=await fetch('https://valhalla1.openstreetmap.de/route',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({locations:[{lat:etaPos.lat,lon:etaPos.lon},{lat:etaDest.lat,lon:etaDest.lon}],costing:'auto',costing_options:{auto:{use_highways:etaEx,use_tolls:etaEx}},units:'km'})});
     const j=await r.json(); if(!j.trip||!j.trip.summary)return;
     let sec=j.trip.summary.time*0.85; if(j.trip.summary.length<0.3)sec=Math.min(sec,60);
     if(document.getElementById('main-timer').style.display==='block'){bar.style.display='none';return;}
@@ -356,7 +356,7 @@ async function etaRoute(){
 async function etaSync(){
   try{
     const d=await (await fetch('https://arrival-sync.shift-1xs59pgo.workers.dev/get')).json();
-    if(d.t&&d.t<=etaSeen)return; etaSeen=d.t||etaSeen;
+    if(d.t&&d.t<=etaSeen)return; etaSeen=d.t||etaSeen; if(d.ex!==undefined&&d.ex!==etaEx){etaEx=d.ex;etaRoute();}
     if(!d.addr){etaDest=null;etaAddr='';document.getElementById('etaBar').style.display='none';return;}
     if(d.addr===etaAddr)return; etaAddr=d.addr;
     etaDest=await geocode(d.addr); etaRoute();

@@ -182,11 +182,11 @@ localStorage.removeItem('addr');
 <script>document.querySelectorAll('[data-send]').forEach(b=>b.onclick=()=>{fetch('https://script.google.com/macros/s/AKfycbxY8F4cnzo7leOVGaA1l1yWDVZ3Dy4GZRaSfpJde5GLXPL7c-XUEIfuApLZD4CoMD4l/exec?status='+b.dataset.send,{mode:'no-cors'}).catch(()=>{});log(b.textContent+' 手動送信');});</script><script>
 const SYNC='https://arrival-sync.shift-1xs59pgo.workers.dev';
 let syncSeen=+(localStorage.getItem('syncSeen')||0);
-async function publishSync(addr){try{const r=await fetch(SYNC+'/set?d='+encodeURIComponent(JSON.stringify({addr:addr,mode:mode||'',t:Date.now()})));log('同期送信: '+r.status);}catch(e){log('同期送信失敗: '+e.message);}}
+async function publishSync(addr){try{const r=await fetch(SYNC+'/set?d='+encodeURIComponent(JSON.stringify({addr:addr,mode:mode||'',ex:document.getElementById('express').checked?1:0,t:Date.now()})));log('同期送信: '+r.status);}catch(e){log('同期送信失敗: '+e.message);}}
 async function pollSync(){
   try{
     const r=await fetch(SYNC+'/get'); const txt=await r.text(); let data; try{data=JSON.parse(txt);}catch(e){return;} if(data.addr===''){if(data.t>syncSeen||document.getElementById('addr').value!==''||dest){syncSeen=data.t;localStorage.setItem('syncSeen',syncSeen);document.getElementById('addr').value='';lastAddr='';stopAll(true);log('同期: 停止');}return;} if(!data.addr)return;
-    if(data.t>syncSeen){syncSeen=data.t;localStorage.setItem('syncSeen',syncSeen);
+    if(data.t>syncSeen){syncSeen=data.t;localStorage.setItem('syncSeen',syncSeen);if(data.ex!==undefined&&document.getElementById('express').checked!==!!data.ex){document.getElementById('express').checked=!!data.ex;log('同期: 高速'+(data.ex?'あり':'なし'));if(dest)route();}
       if(data.addr&&data.addr!==document.getElementById('addr').value){
         document.getElementById('addr').value=data.addr; lastAddr=data.addr;
         if(data.mode)mode=data.mode;
@@ -195,6 +195,7 @@ async function pollSync(){
   }catch(e){}
 }
 setInterval(pollSync,5000); pollSync();
+document.getElementById('express').addEventListener('change',()=>{publishSync(document.getElementById('addr').value.trim());if(dest)route();});
 </script><script>document.getElementById('gmap').onclick=()=>{if(!dest){log('目的地が未設定です');return;}location.href='comgooglemaps://?daddr='+encodeURIComponent(dest.name)+'&directionsmode=driving';setTimeout(()=>{if(!document.hidden)location.href='https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(dest.name)+'&travelmode=driving';},1200);};</script>
 </body></html>
 
