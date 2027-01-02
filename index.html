@@ -348,6 +348,7 @@ async function etaRoute(){
     const r=await fetch('https://valhalla1.openstreetmap.de/route',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({locations:[{lat:etaPos.lat,lon:etaPos.lon},{lat:etaDest.lat,lon:etaDest.lon}],costing:'auto',costing_options:{auto:{use_highways:0,use_tolls:0}},units:'km'})});
     const j=await r.json(); if(!j.trip||!j.trip.summary)return;
     let sec=j.trip.summary.time*0.85; if(j.trip.summary.length<0.3)sec=Math.min(sec,60);
+    if(document.getElementById('main-timer').style.display==='block'){bar.style.display='none';return;}
     bar.textContent='到着まであと'+Math.max(1,Math.ceil(sec/60))+'分';
     bar.style.display='block';
   }catch(e){}
@@ -361,7 +362,7 @@ async function etaSync(){
     etaDest=await geocode(d.addr); etaRoute();
   }catch(e){}
 }
-etaSync(); setInterval(etaSync,5000); setInterval(etaRoute,15000);
+etaSync(); setInterval(etaSync,5000); setInterval(etaRoute,15000); setInterval(()=>{if(document.getElementById('main-timer').style.display==='block')document.getElementById('etaBar').style.display='none';},1000);
 })();
 </script>
 </body>
