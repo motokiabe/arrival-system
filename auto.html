@@ -29,7 +29,7 @@ button:active{background:#666 !important;color:#fff !important}
 <button id="office" style="width:92%">事務所</button>
 <button id="gmap" style="width:92%">Googleマップで開く</button>
 <button id="stop" style="background:#ccc;color:#000;border-color:#ccc">停止</button>
-<div id="destName" style="font-size:15px;color:#ccc;margin-top:6px"></div><div id="eta">--分</div><div id="sub"></div><div id="log"></div>
+<div id="destName" style="font-size:15px;color:#ccc;margin-top:6px"></div><div id="eta">--分</div><div id="sub"></div>
 <script>
 let dest=null, pos=null, fired={}, timer=null, samples=[], smooth=null, mode=null, lastT=0, watchId=null, armed=false;
 const $=id=>document.getElementById(id);
@@ -178,7 +178,7 @@ $('addr').addEventListener('input',()=>{
 localStorage.removeItem('addr');
 </script><div style="width:92%;margin:14px auto;display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px">
 <button data-send="5" style="padding:8px 0;margin:0">5分前</button><button data-send="3" style="padding:8px 0;margin:0">3分前</button><button data-send="arrival" style="padding:8px 0;margin:0">まもなく</button>
-<button data-send="left" style="padding:8px 0;margin:0">左</button><button data-send="reset" style="padding:8px 0;margin:0">リセット</button><button data-send="right" style="padding:8px 0;margin:0">右</button></div>
+<button data-send="left" style="padding:8px 0;margin:0">左</button><button data-send="reset" style="padding:8px 0;margin:0">リセット</button><button data-send="right" style="padding:8px 0;margin:0">右</button></div><div id="log"></div>
 <script>document.querySelectorAll('[data-send]').forEach(b=>b.onclick=()=>{fetch('https://script.google.com/macros/s/AKfycbxY8F4cnzo7leOVGaA1l1yWDVZ3Dy4GZRaSfpJde5GLXPL7c-XUEIfuApLZD4CoMD4l/exec?status='+b.dataset.send,{mode:'no-cors'}).catch(()=>{});log(b.textContent+' 手動送信');});</script><script>
 const SYNC='https://arrival-sync.shift-1xs59pgo.workers.dev';
 let syncSeen=+(localStorage.getItem('syncSeen')||0);
@@ -195,7 +195,7 @@ async function pollSync(){
   }catch(e){}
 }
 setInterval(pollSync,5000); pollSync();
-</script><script>document.getElementById('gmap').onclick=()=>{if(!dest){log('目的地が未設定です');return;}location.href='comgooglemaps://?daddr='+dest.lat+','+dest.lon+'&directionsmode=driving';setTimeout(()=>{if(!document.hidden)location.href='https://www.google.com/maps/dir/?api=1&destination='+dest.lat+','+dest.lon+'&travelmode=driving';},1200);};</script>
+</script><script>document.getElementById('gmap').onclick=()=>{if(!dest){log('目的地が未設定です');return;}location.href='comgooglemaps://?daddr='+encodeURIComponent(dest.name)+'&directionsmode=driving';setTimeout(()=>{if(!document.hidden)location.href='https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(dest.name)+'&travelmode=driving';},1200);};</script>
 </body></html>
 
 <script>
